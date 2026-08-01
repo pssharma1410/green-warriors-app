@@ -1,0 +1,43 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "GreenWarrior Android Dev",
+      "request": "launch",
+      "type": "dart",
+      "program": "lib/main_development.dart",
+      "toolArgs": [
+        "--dart-define-from-file=.env/development_android_emulator.json"
+      ]
+    },
+    {
+      "name": "GreenWarrior Android Dev - Physical Device",
+      "request": "launch",
+      "type": "dart",
+      "program": "lib/main_development.dart",
+      "preLaunchTask": "adb reverse backend 8080",
+      "toolArgs": [
+        "--dart-define-from-file=.env/development_android_device.json"
+      ]
+    },
+    {
+      "name": "GreenWarrior Android Dev - Live Beanstalk",
+      "request": "launch",
+      "type": "dart",
+      "program": "lib/main_development.dart",
+      "toolArgs": [
+        "--dart-define-from-file=.env/development_beanstalk.json"
+      ]
+    },
+    {
+      "name": "GreenWarrior Android Release - Live Beanstalk",
+      "request": "launch",
+      "type": "dart",
+      "program": "lib/main_production.dart",
+      "flutterMode": "release",
+      "toolArgs": [
+        "--dart-define-from-file=.env/production_beanstalk.json"
+      ]
+    }
+  ]
+}

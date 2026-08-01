@@ -1,0 +1,6 @@
+# Copy this file to android/key.properties and fill the real values locally.
+# Never commit android/key.properties or the keystore file.
+storePassword=replace-me
+keyPassword=replace-me
+keyAlias=greenwarriors
+storeFile=greenwarriors-release.jks

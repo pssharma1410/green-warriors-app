@@ -1,0 +1,55 @@
+{
+  "project_info": {
+    "project_number": "181002169352",
+    "project_id": "green-warriors-landscape",
+    "storage_bucket": "green-warriors-landscape.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:181002169352:android:8e89000b0cb509356075bd",
+        "android_client_info": {
+          "package_name": "com.greenwarriors.landscape"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "181002169352-4m39jv4agjjofafqe3a04996uet8u2a8.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.greenwarriors.landscape",
+            "certificate_hash": "3d3fe5a2fb4237be1e1d753d53946730669ea9d0"
+          }
+        },
+        {
+          "client_id": "181002169352-6j21qe3uks71navca6c2j65iifrbkk19.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.greenwarriors.landscape",
+            "certificate_hash": "98bfc0d3d1612b17220ed0bc7b89bc925aba81c6"
+          }
+        },
+        {
+          "client_id": "181002169352-gd6inh701k6kqia5746moslo4u2tdnjr.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyC8NkU1P3zpcYFnAUhB5LHDGQKwbAO8Jns"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "181002169352-gd6inh701k6kqia5746moslo4u2tdnjr.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
