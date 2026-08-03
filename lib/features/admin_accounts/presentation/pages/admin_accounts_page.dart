@@ -2141,7 +2141,8 @@ String _relativeTime(DateTime? createdAt) {
 String _statusLabel(String status) {
   return switch (status) {
     'NEW' => 'New',
-    'PARTIALLY_MATCHED' || 'MATCHED' => 'Matching',
+    'PARTIALLY_MATCHED' => 'Matching',
+    'MATCHED' => 'Matched',
     'STOCK_LOCATED' => 'Stock located',
     'AWAITING_COLLECTION' => 'Awaiting collection',
     'IN_TRANSIT' || 'DISPATCHED' => 'In transit',
@@ -2169,7 +2170,7 @@ Color _statusColor(String status) {
 String _formatRequestStatus(String value) {
   return switch (value) {
     'NEW' => 'New',
-    'PARTIALLY_MATCHED' => 'Partial',
+    'PARTIALLY_MATCHED' => 'Matching',
     'MATCHED' => 'Matched',
     'DISPATCHED' => 'Dispatch',
     'COMPLETED' => 'Done',

@@ -279,6 +279,10 @@ void main() {
     await tester.pump();
     expect(firstQuantityField().controller?.text, '0');
 
+    await tester.enterText(find.byType(TextField).first, '5');
+    await tester.pump();
+    expect(firstQuantityField().controller?.text, '3');
+
     await tester.enterText(find.byType(TextField).first, '2');
     await tester.pump();
     expect(firstQuantityField().controller?.text, '2');
@@ -288,6 +292,30 @@ void main() {
 
     expect(repository.matchCalls, 1);
     expect(repository.lastMatchQuantities, <int>[2]);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('stock match finder locks after completing the full request', (
+    tester,
+  ) async {
+    final repository = _FakeAdminAccountsRepository();
+    await _pumpStockMatchFinderApp(tester, repository: repository);
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(TextField).first, '3');
+    await tester.pump();
+    await tester.tap(find.text('Confirm match & dispatch'));
+    await tester.pumpAndSettle();
+
+    expect(repository.matchCalls, 1);
+    expect(repository.lastMatchQuantities, <int>[3]);
+    expect(find.text('Fully matched'), findsOneWidget);
+    expect(
+      find.text(
+        'This request is fully matched. No further matching changes are allowed.',
+      ),
+      findsOneWidget,
+    );
     expect(tester.takeException(), isNull);
   });
 }
@@ -515,20 +543,30 @@ final class _FakeAdminAccountsRepository implements AdminAccountsRepository {
   ) async {
     matchCalls += 1;
     lastMatchQuantities = matches.map((match) => match.quantity).toList();
-    return const AppSuccess<List<AdminStockRequestMatch>>(
-      <AdminStockRequestMatch>[
-        AdminStockRequestMatch(
-          id: 'match-1',
-          listingId: 'listing-1',
-          supplierNursery: AdminNurserySummary(
+    return AppSuccess<List<AdminStockRequestMatch>>(<AdminStockRequestMatch>[
+      AdminStockRequestMatch(
+        id: 'match-1',
+        listingId: 'listing-1',
+        supplierNursery: const AdminNurserySummary(
+          id: 'supplier-1',
+          nurseryName: 'Supplier Nursery',
+          city: 'Dubai',
+        ),
+        quantity: 1,
+      ),
+      ...matches.map(
+        (match) => AdminStockRequestMatch(
+          id: 'match-${match.listingId}',
+          listingId: match.listingId,
+          supplierNursery: const AdminNurserySummary(
             id: 'supplier-1',
             nurseryName: 'Supplier Nursery',
             city: 'Dubai',
           ),
-          quantity: 1,
+          quantity: match.quantity,
         ),
-      ],
-    );
+      ),
+    ]);
   }
 
   @override

@@ -65,11 +65,14 @@ class _AdminStockMatchPageState extends ConsumerState<AdminStockMatchPage> {
         AdminStockMatchStatus.submitting => _RequestDetailBody(
           state: state,
           onRetry: () => ref.read(provider.notifier).load(),
-          onFindMatch: () {
-            context.pushNamed(
+          onFindMatch: () async {
+            final matched = await context.pushNamed<bool>(
               RouteNames.adminStockMatchFinder,
               pathParameters: <String, String>{'requestId': widget.requestId},
             );
+            if (matched == true && context.mounted) {
+              await ref.read(provider.notifier).load();
+            }
           },
         ),
       },
@@ -86,7 +89,7 @@ class _RequestDetailBody extends StatelessWidget {
 
   final AdminStockMatchState state;
   final VoidCallback onRetry;
-  final VoidCallback onFindMatch;
+  final Future<void> Function() onFindMatch;
 
   @override
   Widget build(BuildContext context) {
@@ -100,6 +103,7 @@ class _RequestDetailBody extends StatelessWidget {
         ),
       );
     }
+    final isFullyMatched = _isFullyMatched(request);
     return Column(
       children: <Widget>[
         _OperatorRequestHeader(request: request),
@@ -111,11 +115,15 @@ class _RequestDetailBody extends StatelessWidget {
               const SizedBox(height: 14),
               _RequestNeedCard(request: request),
               const SizedBox(height: 14),
+              _MatchProgressCard(request: request),
+              const SizedBox(height: 14),
               const _AnonymityNote(),
             ],
           ),
         ),
-        _FindMatchBar(onFindMatch: onFindMatch),
+        isFullyMatched
+            ? const _MatchedBar()
+            : _FindMatchBar(onFindMatch: onFindMatch),
       ],
     );
   }
@@ -158,7 +166,7 @@ class _OperatorRequestHeader extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
                     Text(
-                      '${_statusLabel(request.status)} · unmatched',
+                      '${_statusLabel(request.status)} · ${_matchProgressLabel(request)}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
@@ -186,6 +194,42 @@ class _OperatorRequestHeader extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _MatchProgressCard extends StatelessWidget {
+  const _MatchProgressCard({required this.request});
+
+  final AdminStockRequest request;
+
+  @override
+  Widget build(BuildContext context) {
+    return _OperatorCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          const Text(
+            'MATCH PROGRESS',
+            style: TextStyle(
+              color: AppColors.textMuted,
+              fontSize: _operatorDetailTextSm,
+              fontWeight: FontWeight.w800,
+              letterSpacing: 0.9,
+            ),
+          ),
+          const SizedBox(height: 12),
+          _NeedRow(
+            label: 'Matched',
+            value: '${request.matchedQuantity}/${request.quantity} plants',
+          ),
+          _NeedRow(
+            label: 'Remaining',
+            value: '${_remainingQuantity(request)} plants',
+            isLast: true,
+          ),
+        ],
       ),
     );
   }
@@ -387,7 +431,7 @@ class _OperatorCard extends StatelessWidget {
 class _FindMatchBar extends StatelessWidget {
   const _FindMatchBar({required this.onFindMatch});
 
-  final VoidCallback onFindMatch;
+  final Future<void> Function() onFindMatch;
 
   @override
   Widget build(BuildContext context) {
@@ -403,7 +447,7 @@ class _FindMatchBar extends StatelessWidget {
           width: double.infinity,
           height: 48,
           child: FilledButton.icon(
-            onPressed: onFindMatch,
+            onPressed: () => onFindMatch(),
             style: FilledButton.styleFrom(
               backgroundColor: AppColors.operatorAction,
               foregroundColor: Colors.white,
@@ -417,6 +461,41 @@ class _FindMatchBar extends StatelessWidget {
             ),
             icon: const Icon(Icons.search, size: 19),
             label: const Text('Find stock match'),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _MatchedBar extends StatelessWidget {
+  const _MatchedBar();
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      top: false,
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.fromLTRB(18, 12, 18, 14),
+        decoration: const BoxDecoration(
+          color: Colors.white,
+          border: Border(top: BorderSide(color: AppColors.outlineWarm)),
+        ),
+        child: Container(
+          height: 48,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: AppColors.surfaceWarm,
+            borderRadius: BorderRadius.circular(16),
+          ),
+          child: const Text(
+            'Fully matched · no further changes allowed',
+            style: TextStyle(
+              color: AppColors.authPrimary,
+              fontSize: _operatorDetailTextLg,
+              fontWeight: FontWeight.w900,
+            ),
           ),
         ),
       ),
@@ -442,7 +521,8 @@ String _shortRequestCode(String id) {
 String _statusLabel(String status) {
   return switch (status) {
     'NEW' => 'New',
-    'PARTIALLY_MATCHED' || 'MATCHED' => 'Matching',
+    'PARTIALLY_MATCHED' => 'Matching',
+    'MATCHED' => 'Matched',
     'STOCK_LOCATED' => 'Stock located',
     'AWAITING_COLLECTION' => 'Awaiting collection',
     'IN_TRANSIT' || 'DISPATCHED' => 'In transit',
@@ -450,6 +530,25 @@ String _statusLabel(String status) {
     'CANCELLED' => 'Cancelled',
     _ => 'New',
   };
+}
+
+int _remainingQuantity(AdminStockRequest request) {
+  final remaining = request.quantity - request.matchedQuantity;
+  return remaining < 0 ? 0 : remaining;
+}
+
+bool _isFullyMatched(AdminStockRequest request) {
+  return request.status == 'MATCHED' || _remainingQuantity(request) == 0;
+}
+
+String _matchProgressLabel(AdminStockRequest request) {
+  if (_isFullyMatched(request)) {
+    return 'matched';
+  }
+  final remaining = _remainingQuantity(request);
+  return remaining == request.quantity
+      ? 'unmatched'
+      : '$remaining still needed';
 }
 
 String _formatShortDate(DateTime? date) {

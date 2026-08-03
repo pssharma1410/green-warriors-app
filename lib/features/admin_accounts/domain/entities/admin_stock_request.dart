@@ -30,4 +30,36 @@ class AdminStockRequest {
   final int matchedQuantity;
   final DateTime? createdAt;
   final AdminNurserySummary? requestingNursery;
+
+  AdminStockRequest copyWith({
+    String? id,
+    String? plantName,
+    String? category,
+    String? specification,
+    int? quantity,
+    DateTime? requiredBy,
+    String? deliveryNote,
+    String? notes,
+    String? referencePhotoUrl,
+    String? status,
+    int? matchedQuantity,
+    DateTime? createdAt,
+    AdminNurserySummary? requestingNursery,
+  }) {
+    return AdminStockRequest(
+      id: id ?? this.id,
+      plantName: plantName ?? this.plantName,
+      category: category ?? this.category,
+      specification: specification ?? this.specification,
+      quantity: quantity ?? this.quantity,
+      requiredBy: requiredBy ?? this.requiredBy,
+      deliveryNote: deliveryNote ?? this.deliveryNote,
+      notes: notes ?? this.notes,
+      referencePhotoUrl: referencePhotoUrl ?? this.referencePhotoUrl,
+      status: status ?? this.status,
+      matchedQuantity: matchedQuantity ?? this.matchedQuantity,
+      createdAt: createdAt ?? this.createdAt,
+      requestingNursery: requestingNursery ?? this.requestingNursery,
+    );
+  }
 }

@@ -905,11 +905,11 @@ class _ActivityCard extends StatelessWidget {
         AppColors.operatorAction,
       ),
       StockRequestStatus.partiallyMatched => const _ActivityStatus(
-        'Match in progress',
+        'Partial matched',
         AppColors.warning,
       ),
       StockRequestStatus.matched => const _ActivityStatus(
-        'Stock located',
+        'Matched',
         AppColors.warning,
       ),
       StockRequestStatus.awaitingCollection => const _ActivityStatus(
@@ -1663,7 +1663,7 @@ class _ListingRequestSheet extends ConsumerStatefulWidget {
 class _ListingRequestSheetState extends ConsumerState<_ListingRequestSheet> {
   final _formKey = GlobalKey<FormState>();
   final _quantityController = TextEditingController(text: '4');
-  late final DateTime _requiredBy;
+  late DateTime _requiredBy;
   late final TextEditingController _requiredByController;
   final _notesController = TextEditingController();
 
@@ -1759,6 +1759,7 @@ class _ListingRequestSheetState extends ConsumerState<_ListingRequestSheet> {
                       controller: _requiredByController,
                       label: 'Required by',
                       readOnly: true,
+                      onTap: _pickRequiredByDate,
                     ),
                   ),
                 ],
@@ -1808,6 +1809,23 @@ class _ListingRequestSheetState extends ConsumerState<_ListingRequestSheet> {
     if (success && mounted) {
       Navigator.of(context).pop();
     }
+  }
+
+  Future<void> _pickRequiredByDate() async {
+    final tomorrow = _tomorrowDate();
+    final selected = await showDatePicker(
+      context: context,
+      initialDate: _requiredBy.isBefore(tomorrow) ? tomorrow : _requiredBy,
+      firstDate: tomorrow,
+      lastDate: tomorrow.add(const Duration(days: 365)),
+    );
+    if (selected == null || !mounted) {
+      return;
+    }
+    setState(() {
+      _requiredBy = selected;
+      _requiredByController.text = _shortDate(selected);
+    });
   }
 
   String? _emptyToNull(String value) {
@@ -1942,6 +1960,18 @@ String _shortDate(DateTime date) {
   ];
   const weekdays = <String>['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
   return '${weekdays[date.weekday - 1]}, ${date.day} ${months[date.month - 1]}';
+}
+
+DateTime _todayDate() {
+  final now = DateTime.now();
+  return DateTime(now.year, now.month, now.day);
+}
+
+DateTime _tomorrowDate() => _todayDate().add(const Duration(days: 1));
+
+bool _isFutureRequestDate(DateTime date) {
+  final selectedDate = DateTime(date.year, date.month, date.day);
+  return selectedDate.isAfter(_todayDate());
 }
 
 class _RequestsTab extends StatelessWidget {
@@ -2861,8 +2891,8 @@ class _RequestTile extends StatelessWidget {
   String _statusText(StockRequestStatus status) {
     return switch (status) {
       StockRequestStatus.newRequest => 'New',
-      StockRequestStatus.partiallyMatched => 'Partial',
-      StockRequestStatus.matched => 'Stock located',
+      StockRequestStatus.partiallyMatched => 'Partial matched',
+      StockRequestStatus.matched => 'Matched',
       StockRequestStatus.awaitingCollection => 'Awaiting driver',
       StockRequestStatus.inTransit => 'In transit',
       StockRequestStatus.deliveredPendingConfirmation => 'Confirm',
@@ -3212,8 +3242,8 @@ List<StockRequestEvent> _fallbackRequestEvents(StockRequest request) {
 String _stockStatusLabel(StockRequestStatus status) {
   return switch (status) {
     StockRequestStatus.newRequest => 'In progress',
-    StockRequestStatus.partiallyMatched => 'Matching',
-    StockRequestStatus.matched => 'Stock located',
+    StockRequestStatus.partiallyMatched => 'Partial matched',
+    StockRequestStatus.matched => 'Matched',
     StockRequestStatus.awaitingCollection => 'Awaiting driver',
     StockRequestStatus.inTransit ||
     StockRequestStatus.dispatched => 'In transit',
@@ -3601,6 +3631,7 @@ class _RequestStockSheetState extends ConsumerState<_RequestStockSheet> {
                       _RequestWireField(
                         controller: _requiredByController,
                         label: 'REQUIRED BY',
+                        validator: _validateRequiredBy,
                       ),
                       _ReferencePhotoPicker(
                         paths: _photoPaths,
@@ -3671,6 +3702,10 @@ class _RequestStockSheetState extends ConsumerState<_RequestStockSheet> {
     if (quantity == null || quantity <= 0) {
       return;
     }
+    final requiredBy = _parseWireDate(_requiredByController.text);
+    if (requiredBy == null || !_isFutureRequestDate(requiredBy)) {
+      return;
+    }
     final success = await ref
         .read(stockExchangeViewModelProvider.notifier)
         .createStockRequest(
@@ -3678,7 +3713,7 @@ class _RequestStockSheetState extends ConsumerState<_RequestStockSheet> {
           category: _selectedCategory,
           specification: _emptyToNull(_preferredSizeController.text),
           quantity: quantity,
-          requiredBy: _parseWireDate(_requiredByController.text),
+          requiredBy: requiredBy,
           referencePhotoPath: _photoPaths.isEmpty ? null : _photoPaths.first,
         );
     if (success && mounted) {
@@ -3721,6 +3756,20 @@ class _RequestStockSheetState extends ConsumerState<_RequestStockSheet> {
     return parsedThisYear.isBefore(DateTime(now.year, now.month, now.day))
         ? DateTime(now.year + 1, month, day)
         : parsedThisYear;
+  }
+
+  String? _validateRequiredBy(String? value) {
+    if (value == null || value.trim().isEmpty) {
+      return 'Required';
+    }
+    final parsed = _parseWireDate(value);
+    if (parsed == null) {
+      return 'Use a valid date';
+    }
+    if (!_isFutureRequestDate(parsed)) {
+      return 'Use tomorrow or later';
+    }
+    return null;
   }
 
   String? _emptyToNull(String value) {
@@ -4112,6 +4161,7 @@ class _Field extends StatelessWidget {
     this.helperText,
     this.minLines = 1,
     this.readOnly = false,
+    this.onTap,
   });
 
   final TextEditingController controller;
@@ -4121,6 +4171,7 @@ class _Field extends StatelessWidget {
   final String? helperText;
   final int minLines;
   final bool readOnly;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -4129,6 +4180,7 @@ class _Field extends StatelessWidget {
       child: TextFormField(
         controller: controller,
         readOnly: readOnly,
+        onTap: onTap,
         keyboardType: keyboardType,
         minLines: minLines,
         maxLines: minLines > 1 ? minLines + 1 : 1,
@@ -4150,6 +4202,7 @@ class _RequestWireField extends StatelessWidget {
     this.keyboardType,
     this.hintText,
     this.inputFormatters,
+    this.validator,
   });
 
   final TextEditingController controller;
@@ -4158,6 +4211,7 @@ class _RequestWireField extends StatelessWidget {
   final TextInputType? keyboardType;
   final String? hintText;
   final List<TextInputFormatter>? inputFormatters;
+  final FormFieldValidator<String>? validator;
 
   @override
   Widget build(BuildContext context) {
@@ -4216,10 +4270,13 @@ class _RequestWireField extends StatelessWidget {
                 borderSide: const BorderSide(color: AppColors.danger),
               ),
             ),
-            validator: required
-                ? (value) =>
-                      value == null || value.trim().isEmpty ? 'Required' : null
-                : null,
+            validator:
+                validator ??
+                (required
+                    ? (value) => value == null || value.trim().isEmpty
+                          ? 'Required'
+                          : null
+                    : null),
           ),
         ],
       ),

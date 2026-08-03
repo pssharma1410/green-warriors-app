@@ -320,6 +320,14 @@ class StockExchangeViewModel extends Notifier<StockExchangeState> {
     String? notes,
     String? referencePhotoPath,
   }) async {
+    if (requiredBy != null && !_isFutureRequestDate(requiredBy)) {
+      state = state.copyWith(
+        status: StockExchangeStatus.ready,
+        errorMessage: 'Required by date must be tomorrow or later.',
+      );
+      return false;
+    }
+
     state = state.copyWith(status: StockExchangeStatus.submitting);
     final result = await ref
         .read(stockExchangeRepositoryProvider)
@@ -363,6 +371,13 @@ class StockExchangeViewModel extends Notifier<StockExchangeState> {
       ),
     );
     return true;
+  }
+
+  bool _isFutureRequestDate(DateTime date) {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final selectedDate = DateTime(date.year, date.month, date.day);
+    return selectedDate.isAfter(today);
   }
 
   Future<void> selectRequest(String requestId) async {

@@ -50,6 +50,27 @@ class AdminStockMatchFinderState {
     return remaining < 0 ? 0 : remaining;
   }
 
+  bool get isFullyMatched {
+    final stockRequest = request;
+    return stockRequest != null &&
+        (stockRequest.status == 'MATCHED' || remainingQuantity == 0);
+  }
+
+  int maxSelectableQuantityFor(AdminPlantListing listing) {
+    final stockRequest = request;
+    if (stockRequest == null) {
+      return listing.availableQuantity;
+    }
+    final existing = selectedQuantities[listing.id] ?? 0;
+    final remainingForListing = remainingQuantity - (selectedTotal - existing);
+    if (remainingForListing <= 0) {
+      return 0;
+    }
+    return listing.availableQuantity < remainingForListing
+        ? listing.availableQuantity
+        : remainingForListing;
+  }
+
   bool get hasNurseryFilter => selectedNurseryIds.isNotEmpty;
 
   List<AdminPlantListing> get filteredListings {

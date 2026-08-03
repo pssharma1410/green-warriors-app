@@ -32,12 +32,82 @@ void main() {
     expect(repository.inventoryCalls, 0);
     expect(repository.requestCalls, 0);
   });
+
+  test('createStockRequest rejects today as required-by date', () async {
+    final repository = _FakeRepository();
+    final container = ProviderContainer(
+      overrides: [
+        stockExchangeRepositoryProvider.overrideWithValue(repository),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    final now = DateTime.now();
+    final success = await container
+        .read(stockExchangeViewModelProvider.notifier)
+        .createStockRequest(
+          plantName: 'Date palm',
+          category: PlantCategory.palms,
+          quantity: 4,
+          requiredBy: DateTime(now.year, now.month, now.day),
+        );
+
+    final state = container.read(stockExchangeViewModelProvider);
+    expect(success, isFalse);
+    expect(repository.createRequestCalls, 0);
+    expect(state.errorMessage, 'Required by date must be tomorrow or later.');
+  });
+
+  test('createStockRequest rejects past required-by date', () async {
+    final repository = _FakeRepository();
+    final container = ProviderContainer(
+      overrides: [
+        stockExchangeRepositoryProvider.overrideWithValue(repository),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    final success = await container
+        .read(stockExchangeViewModelProvider.notifier)
+        .createStockRequest(
+          plantName: 'Date palm',
+          category: PlantCategory.palms,
+          quantity: 4,
+          requiredBy: DateTime.now().subtract(const Duration(days: 1)),
+        );
+
+    expect(success, isFalse);
+    expect(repository.createRequestCalls, 0);
+  });
+
+  test('createStockRequest allows tomorrow as required-by date', () async {
+    final repository = _FakeRepository();
+    final container = ProviderContainer(
+      overrides: [
+        stockExchangeRepositoryProvider.overrideWithValue(repository),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    final success = await container
+        .read(stockExchangeViewModelProvider.notifier)
+        .createStockRequest(
+          plantName: 'Date palm',
+          category: PlantCategory.palms,
+          quantity: 4,
+          requiredBy: DateTime.now().add(const Duration(days: 1)),
+        );
+
+    expect(success, isTrue);
+    expect(repository.createRequestCalls, 1);
+  });
 }
 
 final class _FakeRepository implements StockExchangeRepository {
   int dashboardCalls = 0;
   int inventoryCalls = 0;
   int requestCalls = 0;
+  int createRequestCalls = 0;
 
   @override
   Future<AppResult<PlantListing>> createInventoryListing({
@@ -95,6 +165,7 @@ final class _FakeRepository implements StockExchangeRepository {
     String? notes,
     String? referencePhotoPath,
   }) async {
+    createRequestCalls++;
     return AppSuccess<StockRequest>(
       StockRequest(
         id: 'request-2',

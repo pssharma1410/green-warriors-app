@@ -76,11 +76,21 @@ class _AdminStockMatchFinderPageState
           onFilterChanged: notifier.setNurseryFilter,
           onQuantityChanged: notifier.setQuantity,
           onSubmit: () async {
-            final matched = await notifier.submit();
-            if (matched && context.mounted) {
+            final saved = await notifier.submit();
+            if (saved && context.mounted) {
+              final isFullyMatched = ref.read(provider).isFullyMatched;
               ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Stock match saved.')),
+                SnackBar(
+                  content: Text(
+                    isFullyMatched
+                        ? 'Stock fully matched.'
+                        : 'Stock match saved.',
+                  ),
+                ),
               );
+              if (isFullyMatched && Navigator.of(context).canPop()) {
+                Navigator.of(context).pop(true);
+              }
             }
           },
         ),
@@ -110,6 +120,7 @@ class _MatchStockScreen extends StatelessWidget {
       listings,
       state.selectedQuantities,
     );
+    final isFullyMatched = state.isFullyMatched;
     return Column(
       children: <Widget>[
         _MatchStockHeader(
@@ -131,39 +142,45 @@ class _MatchStockScreen extends StatelessWidget {
             children: <Widget>[
               const _AdminOnlyWarning(),
               const SizedBox(height: 18),
-              Text(
-                'CANDIDATE SOURCES · ${listings.length}',
-                style: const TextStyle(
-                  color: AppColors.textMuted,
-                  fontSize: _matchTextMd,
-                  fontWeight: FontWeight.w900,
-                  letterSpacing: 1.1,
-                ),
-              ),
-              const SizedBox(height: 12),
-              if (listings.isEmpty)
-                const _EmptyInventory()
-              else
-                ...listings.map(
-                  (listing) => _CandidateSourceCard(
-                    listing: listing,
-                    request: request,
-                    quantity: state.selectedQuantities[listing.id] ?? 0,
-                    onQuantityChanged: (quantity) =>
-                        onQuantityChanged(listing.id, quantity),
+              if (isFullyMatched)
+                const _AlreadyMatchedNotice()
+              else ...<Widget>[
+                Text(
+                  'CANDIDATE SOURCES · ${listings.length}',
+                  style: const TextStyle(
+                    color: AppColors.textMuted,
+                    fontSize: _matchTextMd,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: 1.1,
                   ),
                 ),
-              const SizedBox(height: 12),
-              _PriceNote(
-                request: request,
-                selectedListing: selectedListing ?? listings.firstOrNull,
-              ),
+                const SizedBox(height: 12),
+                if (listings.isEmpty)
+                  const _EmptyInventory()
+                else
+                  ...listings.map(
+                    (listing) => _CandidateSourceCard(
+                      listing: listing,
+                      request: request,
+                      quantity: state.selectedQuantities[listing.id] ?? 0,
+                      maxQuantity: state.maxSelectableQuantityFor(listing),
+                      onQuantityChanged: (quantity) =>
+                          onQuantityChanged(listing.id, quantity),
+                    ),
+                  ),
+                const SizedBox(height: 12),
+                _PriceNote(
+                  request: request,
+                  selectedListing: selectedListing ?? listings.firstOrNull,
+                ),
+              ],
             ],
           ),
         ),
         _SubmitBar(
           selectedTotal: state.selectedTotal,
           remainingQuantity: state.remainingQuantity,
+          isFullyMatched: isFullyMatched,
           isBusy: state.isBusy,
           onSubmit: onSubmit,
         ),
@@ -308,6 +325,33 @@ class _MatchStockHeader extends StatelessWidget {
   }
 }
 
+class _AlreadyMatchedNotice extends StatelessWidget {
+  const _AlreadyMatchedNotice();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 15),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceWarm,
+        border: Border.all(color: AppColors.success, width: 1.2),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: const Text(
+        'This request is fully matched. No further matching changes are allowed.',
+        textAlign: TextAlign.center,
+        style: TextStyle(
+          color: AppColors.authPrimary,
+          fontSize: _matchTextMd,
+          fontWeight: FontWeight.w800,
+          height: 1.3,
+        ),
+      ),
+    );
+  }
+}
+
 class _AdminOnlyWarning extends StatelessWidget {
   const _AdminOnlyWarning();
 
@@ -339,12 +383,14 @@ class _CandidateSourceCard extends StatelessWidget {
     required this.listing,
     required this.request,
     required this.quantity,
+    required this.maxQuantity,
     required this.onQuantityChanged,
   });
 
   final AdminPlantListing listing;
   final AdminStockRequest? request;
   final int quantity;
+  final int maxQuantity;
   final ValueChanged<int> onQuantityChanged;
 
   @override
@@ -453,6 +499,7 @@ class _CandidateSourceCard extends StatelessWidget {
               ),
               _EditableQuantityStepper(
                 quantity: quantity,
+                maxQuantity: maxQuantity,
                 onChanged: onQuantityChanged,
               ),
             ],
@@ -466,10 +513,12 @@ class _CandidateSourceCard extends StatelessWidget {
 class _EditableQuantityStepper extends StatefulWidget {
   const _EditableQuantityStepper({
     required this.quantity,
+    required this.maxQuantity,
     required this.onChanged,
   });
 
   final int quantity;
+  final int maxQuantity;
   final ValueChanged<int> onChanged;
 
   @override
@@ -514,7 +563,8 @@ class _EditableQuantityStepperState extends State<_EditableQuantityStepper> {
   }
 
   void _setQuantity(int value) {
-    final normalized = value < 0 ? 0 : value;
+    final upperBound = widget.maxQuantity < 0 ? 0 : widget.maxQuantity;
+    final normalized = value.clamp(0, upperBound).toInt();
     final nextText = normalized.toString();
     if (_controller.text != nextText) {
       _controller.text = nextText;
@@ -529,7 +579,7 @@ class _EditableQuantityStepperState extends State<_EditableQuantityStepper> {
     }
     final parsed = int.tryParse(value);
     if (parsed != null) {
-      widget.onChanged(parsed);
+      _setQuantity(parsed);
     }
   }
 
@@ -581,7 +631,9 @@ class _EditableQuantityStepperState extends State<_EditableQuantityStepper> {
             tooltip: 'Increase',
             constraints: const BoxConstraints.tightFor(width: 32, height: 34),
             padding: EdgeInsets.zero,
-            onPressed: () => _setQuantity(widget.quantity + 1),
+            onPressed: widget.quantity >= widget.maxQuantity
+                ? null
+                : () => _setQuantity(widget.quantity + 1),
             icon: const Icon(Icons.add, size: 16),
           ),
         ],
@@ -661,12 +713,14 @@ class _SubmitBar extends StatelessWidget {
   const _SubmitBar({
     required this.selectedTotal,
     required this.remainingQuantity,
+    required this.isFullyMatched,
     required this.isBusy,
     required this.onSubmit,
   });
 
   final int selectedTotal;
   final int remainingQuantity;
+  final bool isFullyMatched;
   final bool isBusy;
   final Future<void> Function() onSubmit;
 
@@ -684,7 +738,9 @@ class _SubmitBar extends StatelessWidget {
           width: double.infinity,
           height: 48,
           child: FilledButton.icon(
-            onPressed: isBusy || selectedTotal == 0 ? null : onSubmit,
+            onPressed: isBusy || isFullyMatched || selectedTotal == 0
+                ? null
+                : onSubmit,
             style: FilledButton.styleFrom(
               backgroundColor: AppColors.operatorAction,
               foregroundColor: Colors.white,
@@ -706,7 +762,9 @@ class _SubmitBar extends StatelessWidget {
                     child: CircularProgressIndicator(strokeWidth: 2),
                   )
                 : const Icon(Icons.check, size: 18),
-            label: const Text('Confirm match & dispatch'),
+            label: Text(
+              isFullyMatched ? 'Fully matched' : 'Confirm match & dispatch',
+            ),
           ),
         ),
       ),

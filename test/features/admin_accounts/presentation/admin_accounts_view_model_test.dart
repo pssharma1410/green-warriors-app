@@ -77,6 +77,17 @@ void main() {
             ),
           ),
           AdminPlantListing(
+            id: 'matching-listing',
+            plantName: 'Date palm',
+            category: 'Palms',
+            specification: 'Large',
+            availableQuantity: 8,
+            nursery: AdminNurserySummary(
+              id: 'supplier-3',
+              nurseryName: 'Palm Supplier Nursery',
+            ),
+          ),
+          AdminPlantListing(
             id: 'own-listing',
             plantName: 'Date palm',
             category: 'Palms',
@@ -118,10 +129,16 @@ void main() {
       expect(state.status, AdminStockMatchFinderStatus.ready);
       expect(state.searchQuery, isEmpty);
       expect(state.selectedNurseryIds, isEmpty);
-      expect(state.nurseries, hasLength(1));
-      expect(state.nurseries.single.nurseryName, 'Al Barsha Verdant Nursery');
-      expect(state.filteredListings, hasLength(1));
-      expect(state.filteredListings.single.plantName, 'Bougainvillea');
+      expect(state.nurseries, hasLength(2));
+      expect(state.listings, hasLength(2));
+      expect(state.listings.map((listing) => listing.id), <String>[
+        'matching-listing',
+        'listing-1',
+      ]);
+      expect(state.listings.map((listing) => listing.plantName), <String>[
+        'Date palm',
+        'Bougainvillea',
+      ]);
       expect(repository.plantInventoryCalls, 1);
       expect(repository.matchCandidatesCalls, 0);
       expect(repository.nurseriesCalls, 0);
@@ -129,7 +146,7 @@ void main() {
   );
 
   test(
-    'stock match finder quantity can still be edited when backend reports fully matched',
+    'stock match finder quantity cannot be edited when backend reports fully matched',
     () async {
       final repository = _FakeAdminAccountsRepository(
         stockRequest: const AdminStockRequest(
@@ -173,9 +190,173 @@ void main() {
       notifier.setQuantity('listing-1', 1);
 
       final state = container.read(provider);
-      expect(state.selectedQuantities['listing-1'], 1);
+      expect(state.selectedQuantities, isEmpty);
+      expect(state.maxSelectableQuantityFor(state.listings.single), 0);
     },
   );
+
+  test(
+    'stock match finder quantity is capped by remaining request quantity',
+    () async {
+      final repository = _FakeAdminAccountsRepository(
+        stockRequest: const AdminStockRequest(
+          id: 'stock-request-1',
+          plantName: 'Date palm',
+          category: 'Palms',
+          quantity: 4,
+          status: 'NEW',
+          matchedQuantity: 0,
+          requestingNursery: AdminNurserySummary(
+            id: 'nursery-1',
+            nurseryName: 'Green Leaf Nursery',
+          ),
+        ),
+        inventory: const <AdminPlantListing>[
+          AdminPlantListing(
+            id: 'listing-1',
+            plantName: 'Date palm',
+            category: 'Palms',
+            availableQuantity: 10,
+            nursery: AdminNurserySummary(
+              id: 'supplier-1',
+              nurseryName: 'Supplier Nursery',
+            ),
+          ),
+        ],
+      );
+      final container = ProviderContainer(
+        overrides: [
+          adminAccountsRepositoryProvider.overrideWithValue(repository),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      final provider = adminStockMatchFinderViewModelProvider(
+        'stock-request-1',
+      );
+      final notifier = container.read(provider.notifier);
+
+      await notifier.load();
+      notifier.setQuantity('listing-1', 5);
+
+      final state = container.read(provider);
+      expect(state.selectedQuantities['listing-1'], 4);
+      expect(state.selectedTotal, 4);
+    },
+  );
+
+  test(
+    'stock match finder quantity is capped by partially matched remainder',
+    () async {
+      final repository = _FakeAdminAccountsRepository(
+        stockRequest: const AdminStockRequest(
+          id: 'stock-request-1',
+          plantName: 'Date palm',
+          category: 'Palms',
+          quantity: 4,
+          status: 'PARTIALLY_MATCHED',
+          matchedQuantity: 1,
+          requestingNursery: AdminNurserySummary(
+            id: 'nursery-1',
+            nurseryName: 'Green Leaf Nursery',
+          ),
+        ),
+        inventory: const <AdminPlantListing>[
+          AdminPlantListing(
+            id: 'listing-1',
+            plantName: 'Date palm',
+            category: 'Palms',
+            availableQuantity: 10,
+            nursery: AdminNurserySummary(
+              id: 'supplier-1',
+              nurseryName: 'Supplier Nursery',
+            ),
+          ),
+        ],
+      );
+      final container = ProviderContainer(
+        overrides: [
+          adminAccountsRepositoryProvider.overrideWithValue(repository),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      final provider = adminStockMatchFinderViewModelProvider(
+        'stock-request-1',
+      );
+      final notifier = container.read(provider.notifier);
+
+      await notifier.load();
+      notifier.setQuantity('listing-1', 5);
+
+      final state = container.read(provider);
+      expect(state.selectedQuantities['listing-1'], 3);
+      expect(state.selectedTotal, 3);
+    },
+  );
+
+  test('stock match finder locks after a full match is saved', () async {
+    final repository = _FakeAdminAccountsRepository(
+      stockRequest: const AdminStockRequest(
+        id: 'stock-request-1',
+        plantName: 'Date palm',
+        category: 'Palms',
+        quantity: 4,
+        status: 'NEW',
+        matchedQuantity: 0,
+        requestingNursery: AdminNurserySummary(
+          id: 'nursery-1',
+          nurseryName: 'Green Leaf Nursery',
+        ),
+      ),
+      inventory: const <AdminPlantListing>[
+        AdminPlantListing(
+          id: 'listing-1',
+          plantName: 'Date palm',
+          category: 'Palms',
+          availableQuantity: 10,
+          nursery: AdminNurserySummary(
+            id: 'supplier-1',
+            nurseryName: 'Supplier Nursery',
+          ),
+        ),
+      ],
+      matchResponse: const <AdminStockRequestMatch>[
+        AdminStockRequestMatch(
+          id: 'match-1',
+          listingId: 'listing-1',
+          supplierNursery: AdminNurserySummary(
+            id: 'supplier-1',
+            nurseryName: 'Supplier Nursery',
+          ),
+          quantity: 4,
+        ),
+      ],
+    );
+    final container = ProviderContainer(
+      overrides: [
+        adminAccountsRepositoryProvider.overrideWithValue(repository),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    final provider = adminStockMatchFinderViewModelProvider('stock-request-1');
+    final notifier = container.read(provider.notifier);
+
+    await notifier.load();
+    notifier.setQuantity('listing-1', 4);
+    final saved = await notifier.submit();
+    notifier.setQuantity('listing-1', 1);
+
+    final state = container.read(provider);
+    expect(saved, isTrue);
+    expect(repository.matchCalls, 1);
+    expect(state.request?.status, 'MATCHED');
+    expect(state.request?.matchedQuantity, 4);
+    expect(state.remainingQuantity, 0);
+    expect(state.isFullyMatched, isTrue);
+    expect(state.selectedQuantities, isEmpty);
+  });
 }
 
 final class _FakeAdminAccountsRepository implements AdminAccountsRepository {
@@ -183,16 +364,19 @@ final class _FakeAdminAccountsRepository implements AdminAccountsRepository {
     this.failStockRequests = false,
     this.inventory = const <AdminPlantListing>[],
     this.stockRequest = _stockRequest,
+    this.matchResponse = const <AdminStockRequestMatch>[],
   });
 
   final bool failStockRequests;
   final List<AdminPlantListing> inventory;
   final AdminStockRequest stockRequest;
+  final List<AdminStockRequestMatch> matchResponse;
   int pendingNurseriesCalls = 0;
   int plantInventoryCalls = 0;
   int matchCandidatesCalls = 0;
   int nurseriesCalls = 0;
   int stockRequestsCalls = 0;
+  int matchCalls = 0;
 
   @override
   Future<AppResult<AdminDashboard>> loadDashboard() async {
@@ -305,9 +489,8 @@ final class _FakeAdminAccountsRepository implements AdminAccountsRepository {
     String requestId,
     List<AdminStockMatchLine> matches,
   ) async {
-    return const AppSuccess<List<AdminStockRequestMatch>>(
-      <AdminStockRequestMatch>[],
-    );
+    matchCalls += 1;
+    return AppSuccess<List<AdminStockRequestMatch>>(matchResponse);
   }
 
   @override

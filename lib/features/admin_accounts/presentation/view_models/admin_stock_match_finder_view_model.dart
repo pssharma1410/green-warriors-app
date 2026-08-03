@@ -4,6 +4,7 @@ import 'package:green_warrior_app/features/admin_accounts/domain/entities/admin_
 import 'package:green_warrior_app/features/admin_accounts/domain/entities/admin_plant_listing.dart';
 import 'package:green_warrior_app/features/admin_accounts/domain/entities/admin_stock_match_line.dart';
 import 'package:green_warrior_app/features/admin_accounts/domain/entities/admin_stock_request.dart';
+import 'package:green_warrior_app/features/admin_accounts/domain/entities/admin_stock_request_match.dart';
 import 'package:green_warrior_app/features/admin_accounts/presentation/state/admin_stock_match_finder_state.dart';
 import 'package:green_warrior_app/features/admin_accounts/presentation/view_models/admin_accounts_dependencies.dart';
 
@@ -45,7 +46,7 @@ class AdminStockMatchFinderViewModel
       return;
     }
 
-    final listings = _availableSupplierListings(
+    final listings = _sortedEligibleSupplierListings(
       (inventoryResult as AppSuccess<List<AdminPlantListing>>).value,
       request,
     );
@@ -88,26 +89,19 @@ class AdminStockMatchFinderViewModel
   }
 
   void setQuantity(String listingId, int quantity) {
+    if (state.isFullyMatched) {
+      state = state.copyWith(
+        errorMessage: 'This request is already fully matched.',
+      );
+      return;
+    }
     final listing = state.listings
         .where((listing) => listing.id == listingId)
         .firstOrNull;
     if (listing == null) {
       return;
     }
-    final existing = state.selectedQuantities[listingId] ?? 0;
-    final requestedQuantity =
-        state.request?.quantity ?? listing.availableQuantity;
-    final openRequestQuantity = state.remainingQuantity > 0
-        ? state.remainingQuantity
-        : requestedQuantity;
-    final remainingForListing =
-        openRequestQuantity - (state.selectedTotal - existing);
-    final availableForListing = remainingForListing < 0
-        ? 0
-        : remainingForListing;
-    final upperBound = listing.availableQuantity < availableForListing
-        ? listing.availableQuantity
-        : availableForListing;
+    final upperBound = state.maxSelectableQuantityFor(listing);
     final normalized = quantity.clamp(0, upperBound).toInt();
     final next = Map<String, int>.of(state.selectedQuantities);
     if (normalized == 0) {
@@ -119,6 +113,12 @@ class AdminStockMatchFinderViewModel
   }
 
   Future<bool> submit() async {
+    if (state.isFullyMatched) {
+      state = state.copyWith(
+        errorMessage: 'This request is already fully matched.',
+      );
+      return false;
+    }
     final matches = state.selectedQuantities.entries
         .where((entry) => entry.value > 0)
         .map(
@@ -137,8 +137,11 @@ class AdminStockMatchFinderViewModel
         .matchStockRequest(requestId, matches);
     return result.when(
       success: (savedMatches) {
+        final selectedQuantities = state.selectedQuantities;
         state = state.copyWith(
           status: AdminStockMatchFinderStatus.ready,
+          request: _updatedRequestAfterMatch(savedMatches),
+          listings: _listingsAfterMatching(selectedQuantities),
           matches: savedMatches,
           selectedQuantities: const <String, int>{},
         );
@@ -154,20 +157,97 @@ class AdminStockMatchFinderViewModel
     );
   }
 
-  List<AdminPlantListing> _availableSupplierListings(
+  List<AdminPlantListing> _listingsAfterMatching(
+    Map<String, int> selectedQuantities,
+  ) {
+    return state.listings
+        .map((listing) {
+          final matchedQuantity = selectedQuantities[listing.id] ?? 0;
+          if (matchedQuantity == 0) {
+            return listing;
+          }
+          final availableQuantity = listing.availableQuantity - matchedQuantity;
+          return AdminPlantListing(
+            id: listing.id,
+            plantName: listing.plantName,
+            category: listing.category,
+            availableQuantity: availableQuantity < 0 ? 0 : availableQuantity,
+            specification: listing.specification,
+            wholesalePriceAed: listing.wholesalePriceAed,
+            photoUrl: listing.photoUrl,
+            photoUrls: listing.photoUrls,
+            notes: listing.notes,
+            approvalStatus: listing.approvalStatus,
+            createdAt: listing.createdAt,
+            updatedAt: listing.updatedAt,
+            nursery: listing.nursery,
+          );
+        })
+        .where((listing) => listing.availableQuantity > 0)
+        .toList();
+  }
+
+  AdminStockRequest? _updatedRequestAfterMatch(
+    List<AdminStockRequestMatch> savedMatches,
+  ) {
+    final request = state.request;
+    if (request == null) {
+      return null;
+    }
+    final matchedQuantity = savedMatches.fold<int>(
+      0,
+      (sum, match) => sum + match.quantity,
+    );
+    return request.copyWith(
+      matchedQuantity: matchedQuantity,
+      status: matchedQuantity >= request.quantity
+          ? 'MATCHED'
+          : 'PARTIALLY_MATCHED',
+    );
+  }
+
+  List<AdminPlantListing> _sortedEligibleSupplierListings(
     List<AdminPlantListing> inventory,
     AdminStockRequest request,
   ) {
     final requestingNurseryId = request.requestingNursery?.id;
-    return List<AdminPlantListing>.unmodifiable(
-      inventory.where((listing) {
-        if (listing.availableQuantity <= 0) {
-          return false;
-        }
-        return requestingNurseryId == null ||
-            listing.nursery?.id != requestingNurseryId;
-      }),
-    );
+    final listings =
+        inventory.where((listing) {
+          if (listing.availableQuantity <= 0) {
+            return false;
+          }
+          return requestingNurseryId == null ||
+              listing.nursery?.id != requestingNurseryId;
+        }).toList()..sort((left, right) {
+          final leftScore = _matchScore(left, request);
+          final rightScore = _matchScore(right, request);
+          if (leftScore != rightScore) {
+            return rightScore.compareTo(leftScore);
+          }
+          final leftPrice = left.wholesalePriceAed ?? double.maxFinite;
+          final rightPrice = right.wholesalePriceAed ?? double.maxFinite;
+          return leftPrice.compareTo(rightPrice);
+        });
+    return List<AdminPlantListing>.unmodifiable(listings);
+  }
+
+  int _matchScore(AdminPlantListing listing, AdminStockRequest request) {
+    var score = 0;
+    if (listing.plantName.toLowerCase() == request.plantName.toLowerCase()) {
+      score += 10;
+    }
+    if (listing.category.toLowerCase() == request.category.toLowerCase()) {
+      score += 3;
+    }
+    final listingSpecification = listing.specification;
+    final requestSpecification = request.specification;
+    if (listingSpecification != null &&
+        requestSpecification != null &&
+        listingSpecification.toLowerCase() ==
+            requestSpecification.toLowerCase()) {
+      score += 2;
+    }
+    return score;
   }
 
   List<AdminNurserySummary> _nurseriesFromListings(

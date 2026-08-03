@@ -42,7 +42,7 @@ void main() {
             category: PlantCategory.palms,
             quantity: 4,
             specification: '60cm pot',
-            requiredBy: DateTime.utc(2026, 6, 4),
+            requiredBy: DateTime.now().add(const Duration(days: 1)),
           );
       await tester.pumpAndSettle();
 
