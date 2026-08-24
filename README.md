@@ -65,6 +65,13 @@ flutter run --target lib/main_staging.dart
 flutter run --target lib/main_production.dart
 ```
 
+Run against the live backend custom domain:
+
+```bash
+scripts/run_live.sh
+DEVICE=ios scripts/run_live.sh
+```
+
 For Android:
 
 ```bash
@@ -119,9 +126,8 @@ real `key.properties` file and keystore file private.
 flutter build apk --debug --target lib/main_development.dart
 flutter build apk --release \
   --target lib/main_production.dart \
-  --dart-define=APP_ENV=production \
-  --dart-define=API_BASE_URL=https://your-live-backend.example.com \
-  --dart-define=ENABLE_NETWORK_LOGS=false
+  --dart-define-from-file=.env/production_beanstalk.json
+scripts/build_playstore.sh
 flutter build ios --release --target lib/main_production.dart
 ```
 

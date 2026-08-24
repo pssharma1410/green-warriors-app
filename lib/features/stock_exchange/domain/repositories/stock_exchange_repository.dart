@@ -3,6 +3,7 @@ import 'package:green_warrior_app/features/stock_exchange/domain/entities/nurser
 import 'package:green_warrior_app/features/stock_exchange/domain/entities/paginated_page.dart';
 import 'package:green_warrior_app/features/stock_exchange/domain/entities/plant_category.dart';
 import 'package:green_warrior_app/features/stock_exchange/domain/entities/plant_listing.dart';
+import 'package:green_warrior_app/features/stock_exchange/domain/entities/plant_request_suggestion.dart';
 import 'package:green_warrior_app/features/stock_exchange/domain/entities/stock_request.dart';
 
 abstract interface class StockExchangeRepository {
@@ -22,6 +23,12 @@ abstract interface class StockExchangeRepository {
   });
 
   Future<AppResult<List<StockRequest>>> loadRequests();
+
+  Future<AppResult<List<PlantRequestSuggestion>>> loadStockRequestSuggestions({
+    required String query,
+    PlantCategory? category,
+    int limit,
+  });
 
   Future<AppResult<StockRequest>> loadRequestDetail(String requestId);
 

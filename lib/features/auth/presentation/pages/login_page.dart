@@ -171,7 +171,9 @@ class _LoginPageState extends ConsumerState<LoginPage> with RouteAware {
                 Align(
                   alignment: Alignment.centerRight,
                   child: TextButton(
-                    onPressed: null,
+                    onPressed: isSubmitting
+                        ? null
+                        : () => context.push(RoutePaths.forgotPassword),
                     child: Text(localizations.loginForgotPasswordAction),
                   ),
                 ),

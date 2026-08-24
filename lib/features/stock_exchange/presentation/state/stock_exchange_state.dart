@@ -1,6 +1,7 @@
 import 'package:green_warrior_app/features/stock_exchange/domain/entities/plant_listing.dart';
 import 'package:green_warrior_app/features/stock_exchange/domain/entities/nursery_dashboard.dart';
 import 'package:green_warrior_app/features/stock_exchange/domain/entities/plant_category.dart';
+import 'package:green_warrior_app/features/stock_exchange/domain/entities/plant_request_suggestion.dart';
 import 'package:green_warrior_app/features/stock_exchange/domain/entities/stock_request.dart';
 
 enum StockExchangeStatus { initial, loading, ready, submitting, failure }
@@ -22,6 +23,9 @@ class StockExchangeState {
     this.inventorySearch = '',
     this.inventoryCategories = const <PlantCategory>{},
     this.inventoryAvailableOnly = true,
+    this.stockRequestSuggestions = const <PlantRequestSuggestion>[],
+    this.stockRequestSuggestionQuery = '',
+    this.stockRequestSuggestionsLoading = false,
     this.myInventoryLoaded = false,
     this.myInventoryLoadingMore = false,
     this.myInventoryPage = 0,
@@ -45,6 +49,9 @@ class StockExchangeState {
   final String inventorySearch;
   final Set<PlantCategory> inventoryCategories;
   final bool inventoryAvailableOnly;
+  final List<PlantRequestSuggestion> stockRequestSuggestions;
+  final String stockRequestSuggestionQuery;
+  final bool stockRequestSuggestionsLoading;
   final bool myInventoryLoaded;
   final bool myInventoryLoadingMore;
   final int myInventoryPage;
@@ -75,6 +82,9 @@ class StockExchangeState {
     String? inventorySearch,
     Set<PlantCategory>? inventoryCategories,
     bool? inventoryAvailableOnly,
+    List<PlantRequestSuggestion>? stockRequestSuggestions,
+    String? stockRequestSuggestionQuery,
+    bool? stockRequestSuggestionsLoading,
     bool? myInventoryLoaded,
     bool? myInventoryLoadingMore,
     int? myInventoryPage,
@@ -105,6 +115,12 @@ class StockExchangeState {
       inventoryCategories: inventoryCategories ?? this.inventoryCategories,
       inventoryAvailableOnly:
           inventoryAvailableOnly ?? this.inventoryAvailableOnly,
+      stockRequestSuggestions:
+          stockRequestSuggestions ?? this.stockRequestSuggestions,
+      stockRequestSuggestionQuery:
+          stockRequestSuggestionQuery ?? this.stockRequestSuggestionQuery,
+      stockRequestSuggestionsLoading:
+          stockRequestSuggestionsLoading ?? this.stockRequestSuggestionsLoading,
       myInventoryLoaded: myInventoryLoaded ?? this.myInventoryLoaded,
       myInventoryLoadingMore:
           myInventoryLoadingMore ?? this.myInventoryLoadingMore,

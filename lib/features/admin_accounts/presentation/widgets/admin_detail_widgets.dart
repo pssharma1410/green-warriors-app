@@ -59,6 +59,110 @@ class AdminPhotoGallery extends ConsumerWidget {
   }
 }
 
+class AdminReferencePhoto extends ConsumerWidget {
+  const AdminReferencePhoto({required this.url, this.height = 220, super.key});
+
+  final String? url;
+  final double height;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final imageUrl = _cleanImageUrl(url);
+    final headers = _authHeaders(ref);
+    return Semantics(
+      image: true,
+      label: imageUrl == null ? 'No reference photo' : 'Reference photo',
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(AppRadii.lg),
+        child: Material(
+          color: AppColors.success.withValues(alpha: 0.12),
+          child: InkWell(
+            onTap: imageUrl == null
+                ? null
+                : () => _openPhotoPreview(
+                    context: context,
+                    url: imageUrl,
+                    headers: headers,
+                  ),
+            child: SizedBox(
+              width: double.infinity,
+              height: height,
+              child: imageUrl == null
+                  ? const AdminImagePlaceholder()
+                  : Stack(
+                      fit: StackFit.expand,
+                      children: <Widget>[
+                        Image.network(
+                          imageUrl,
+                          key: const ValueKey('admin-reference-photo-image'),
+                          fit: BoxFit.cover,
+                          headers: headers,
+                          errorBuilder: (context, error, stackTrace) =>
+                              const AdminImagePlaceholder(),
+                        ),
+                        Positioned(
+                          right: AppSpacing.sm,
+                          bottom: AppSpacing.sm,
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              color: Colors.black.withValues(alpha: 0.46),
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                            child: const Padding(
+                              padding: EdgeInsets.all(AppSpacing.xs),
+                              child: Icon(
+                                Icons.open_in_full,
+                                color: Colors.white,
+                                size: 18,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class AdminPhotoThumbnail extends ConsumerWidget {
+  const AdminPhotoThumbnail({
+    this.url,
+    this.size = 56,
+    this.iconSize = 26,
+    super.key,
+  });
+
+  final String? url;
+  final double size;
+  final double iconSize;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final imageUrl = _cleanImageUrl(url);
+    final headers = _authHeaders(ref);
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(AppRadii.md),
+      child: SizedBox(
+        width: size,
+        height: size,
+        child: imageUrl == null
+            ? AdminImagePlaceholder(iconSize: iconSize)
+            : Image.network(
+                imageUrl,
+                fit: BoxFit.cover,
+                headers: headers,
+                errorBuilder: (context, error, stackTrace) =>
+                    AdminImagePlaceholder(iconSize: iconSize),
+              ),
+      ),
+    );
+  }
+}
+
 Future<void> _openPhotoPreview({
   required BuildContext context,
   required String url,
@@ -108,20 +212,34 @@ Future<void> _openPhotoPreview({
 }
 
 class AdminImagePlaceholder extends StatelessWidget {
-  const AdminImagePlaceholder({super.key});
+  const AdminImagePlaceholder({this.iconSize = 42, super.key});
+
+  final double iconSize;
 
   @override
   Widget build(BuildContext context) {
     return Container(
       alignment: Alignment.center,
       color: AppColors.success.withValues(alpha: 0.12),
-      child: const Icon(
+      child: Icon(
         Icons.local_florist,
         color: AppColors.success,
-        size: 42,
+        size: iconSize,
       ),
     );
   }
+}
+
+Map<String, String>? _authHeaders(WidgetRef ref) {
+  final accessToken = ref.watch(accessTokenHolderProvider).accessToken;
+  return accessToken == null
+      ? null
+      : <String, String>{'Authorization': 'Bearer $accessToken'};
+}
+
+String? _cleanImageUrl(String? value) {
+  final trimmed = value?.trim();
+  return trimmed == null || trimmed.isEmpty ? null : trimmed;
 }
 
 class AdminInfoRow extends StatelessWidget {

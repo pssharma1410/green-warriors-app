@@ -97,6 +97,62 @@ class AppLocalizationsAr extends AppLocalizations {
   String get loginLanguageToggleLabel => 'اللغة';
 
   @override
+  String get forgotPasswordTitle => 'نسيت كلمة المرور';
+
+  @override
+  String get forgotPasswordMessage =>
+      'أدخل بريد حسابك وسنرسل رابط إعادة التعيين إذا كان تسجيل الدخول بكلمة المرور متاحًا.';
+
+  @override
+  String get forgotPasswordSubmitAction => 'إرسال رابط إعادة التعيين';
+
+  @override
+  String get forgotPasswordEmailSentTitle => 'تحقق من بريدك';
+
+  @override
+  String get forgotPasswordEmailSentMessage =>
+      'إذا كان هناك حساب بهذا البريد، فقد تم إرسال رابط إعادة تعيين كلمة المرور.';
+
+  @override
+  String get forgotPasswordGoogleTitle => 'استخدم تسجيل الدخول عبر Google';
+
+  @override
+  String get forgotPasswordGoogleMessage =>
+      'تم إنشاء هذا الحساب باستخدام Google. تابع باستخدام Google لتسجيل الدخول.';
+
+  @override
+  String get forgotPasswordBackToLoginAction => 'العودة لتسجيل الدخول';
+
+  @override
+  String get resetPasswordTitle => 'إعادة تعيين كلمة المرور';
+
+  @override
+  String get resetPasswordNewPasswordLabel => 'كلمة المرور الجديدة';
+
+  @override
+  String get resetPasswordConfirmPasswordLabel => 'تأكيد كلمة المرور';
+
+  @override
+  String get resetPasswordSubmitAction => 'إعادة تعيين كلمة المرور';
+
+  @override
+  String get resetPasswordSuccessTitle => 'تمت إعادة تعيين كلمة المرور';
+
+  @override
+  String get resetPasswordSuccessMessage =>
+      'تم تحديث كلمة المرور. سجّل الدخول باستخدام كلمة المرور الجديدة.';
+
+  @override
+  String get resetPasswordBackToLoginAction => 'العودة لتسجيل الدخول';
+
+  @override
+  String get resetPasswordMissingTokenError =>
+      'رابط إعادة التعيين لا يحتوي على رمز. يرجى طلب رابط جديد لإعادة تعيين كلمة المرور.';
+
+  @override
+  String get resetPasswordMismatchError => 'كلمتا المرور غير متطابقتين.';
+
+  @override
   String get registerTitle => 'طلب حساب';
 
   @override

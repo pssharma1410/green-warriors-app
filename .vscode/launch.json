@@ -15,13 +15,12 @@
       "request": "launch",
       "type": "dart",
       "program": "lib/main_development.dart",
-      "preLaunchTask": "adb reverse backend 8080",
       "toolArgs": [
-        "--dart-define-from-file=.env/development_android_device.json"
+        "--dart-define-from-file=.env/development_beanstalk.json"
       ]
     },
     {
-      "name": "GreenWarrior Android Dev - Live Beanstalk",
+      "name": "GreenWarrior Android Dev - Custom Domain",
       "request": "launch",
       "type": "dart",
       "program": "lib/main_development.dart",
@@ -30,7 +29,7 @@
       ]
     },
     {
-      "name": "GreenWarrior Android Release - Live Beanstalk",
+      "name": "GreenWarrior Android Release - Custom Domain",
       "request": "launch",
       "type": "dart",
       "program": "lib/main_production.dart",

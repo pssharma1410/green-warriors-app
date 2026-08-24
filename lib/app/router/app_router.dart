@@ -47,6 +47,20 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         },
       ),
       GoRoute(
+        name: RouteNames.forgotPassword,
+        path: RoutePaths.forgotPassword,
+        builder: (context, state) => const ForgotPasswordPage(),
+      ),
+      GoRoute(
+        name: RouteNames.resetPassword,
+        path: RoutePaths.resetPassword,
+        builder: (context, state) {
+          return ResetPasswordPage(
+            token: state.uri.queryParameters['token'] ?? '',
+          );
+        },
+      ),
+      GoRoute(
         name: RouteNames.register,
         path: RoutePaths.register,
         builder: (context, state) {
@@ -98,6 +112,8 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       final isAuthRoute =
           location == RoutePaths.welcome ||
           location == RoutePaths.login ||
+          location == RoutePaths.forgotPassword ||
+          location == RoutePaths.resetPassword ||
           location == RoutePaths.register ||
           location == RoutePaths.accountPending;
       final isSplash = location == RoutePaths.splash;

@@ -17,6 +17,7 @@ import 'package:green_warrior_app/features/admin_accounts/domain/entities/admin_
 import 'package:green_warrior_app/features/admin_accounts/domain/entities/nursery_account_request.dart';
 import 'package:green_warrior_app/features/admin_accounts/presentation/state/admin_accounts_state.dart';
 import 'package:green_warrior_app/features/admin_accounts/presentation/view_models/admin_accounts_view_model.dart';
+import 'package:green_warrior_app/features/admin_accounts/presentation/widgets/admin_detail_widgets.dart';
 
 enum _AdminSection {
   dashboard,
@@ -549,22 +550,47 @@ class _PriorityRequestCard extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: AppSpacing.sm),
-              Text(
-                details,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  fontSize: _adminTextLg,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              const SizedBox(height: AppSpacing.xs),
-              Text(
-                '${priorityRequest.requestingNursery?.nurseryName ?? 'Nursery'} · needs match',
-                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  color: AppColors.textMuted,
-                  fontSize: _adminTextMd,
-                ),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  if (_hasReferencePhoto(priorityRequest)) ...<Widget>[
+                    AdminPhotoThumbnail(
+                      key: ValueKey<String>(
+                        'admin-priority-request-photo-${priorityRequest.id}',
+                      ),
+                      url: priorityRequest.referencePhotoUrl,
+                      size: 64,
+                      iconSize: 28,
+                    ),
+                    const SizedBox(width: AppSpacing.md),
+                  ],
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Text(
+                          details,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: Theme.of(context).textTheme.titleMedium
+                              ?.copyWith(
+                                fontSize: _adminTextLg,
+                                fontWeight: FontWeight.w700,
+                              ),
+                        ),
+                        const SizedBox(height: AppSpacing.xs),
+                        Text(
+                          '${priorityRequest.requestingNursery?.nurseryName ?? 'Nursery'} · needs match',
+                          style: Theme.of(context).textTheme.bodyMedium
+                              ?.copyWith(
+                                color: AppColors.textMuted,
+                                fontSize: _adminTextMd,
+                              ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
             ],
           ),
@@ -572,6 +598,11 @@ class _PriorityRequestCard extends StatelessWidget {
       ),
     );
   }
+}
+
+bool _hasReferencePhoto(AdminStockRequest request) {
+  final url = request.referencePhotoUrl?.trim();
+  return url != null && url.isNotEmpty;
 }
 
 class _DashboardActionCard extends StatelessWidget {
@@ -1066,7 +1097,17 @@ class _RequestQueueTile extends StatelessWidget {
             border: Border(bottom: BorderSide(color: AppColors.outlineWarm)),
           ),
           child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
+              AdminPhotoThumbnail(
+                key: ValueKey<String>(
+                  'admin-request-queue-photo-${request.id}',
+                ),
+                url: request.referencePhotoUrl,
+                size: 58,
+                iconSize: 24,
+              ),
+              const SizedBox(width: 14),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -1113,10 +1154,15 @@ class _RequestQueueTile extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 10),
-              const Icon(
-                Icons.chevron_right,
-                color: Color(0xFF9D968B),
-                size: _adminIconMd,
+              const SizedBox(
+                height: 58,
+                child: Center(
+                  child: Icon(
+                    Icons.chevron_right,
+                    color: Color(0xFF9D968B),
+                    size: _adminIconMd,
+                  ),
+                ),
               ),
             ],
           ),

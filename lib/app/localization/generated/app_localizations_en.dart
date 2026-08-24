@@ -97,6 +97,62 @@ class AppLocalizationsEn extends AppLocalizations {
   String get loginLanguageToggleLabel => 'Language';
 
   @override
+  String get forgotPasswordTitle => 'Forgot password';
+
+  @override
+  String get forgotPasswordMessage =>
+      'Enter your account email and we\'ll send a reset link if password sign-in is available.';
+
+  @override
+  String get forgotPasswordSubmitAction => 'Send reset link';
+
+  @override
+  String get forgotPasswordEmailSentTitle => 'Check your email';
+
+  @override
+  String get forgotPasswordEmailSentMessage =>
+      'If an account exists for this email, a password reset link has been sent.';
+
+  @override
+  String get forgotPasswordGoogleTitle => 'Use Google sign-in';
+
+  @override
+  String get forgotPasswordGoogleMessage =>
+      'This account was signed up using Google. Continue with Google to sign in.';
+
+  @override
+  String get forgotPasswordBackToLoginAction => 'Back to sign in';
+
+  @override
+  String get resetPasswordTitle => 'Reset password';
+
+  @override
+  String get resetPasswordNewPasswordLabel => 'New password';
+
+  @override
+  String get resetPasswordConfirmPasswordLabel => 'Confirm password';
+
+  @override
+  String get resetPasswordSubmitAction => 'Reset password';
+
+  @override
+  String get resetPasswordSuccessTitle => 'Password reset';
+
+  @override
+  String get resetPasswordSuccessMessage =>
+      'Your password has been updated. Sign in with the new password.';
+
+  @override
+  String get resetPasswordBackToLoginAction => 'Back to sign in';
+
+  @override
+  String get resetPasswordMissingTokenError =>
+      'This reset link is missing a token. Please request a new password reset link.';
+
+  @override
+  String get resetPasswordMismatchError => 'Passwords do not match.';
+
+  @override
   String get registerTitle => 'Request account';
 
   @override

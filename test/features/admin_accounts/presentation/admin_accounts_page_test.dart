@@ -249,6 +249,45 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('admin stock request views show uploaded reference photos', (
+    tester,
+  ) async {
+    final repository = _FakeAdminAccountsRepository(
+      referencePhotoUrl: _referencePhotoUrl,
+    );
+    await _pumpAdminApp(tester, repository: repository);
+    await tester.pumpAndSettle();
+
+    expect(
+      find.byKey(
+        const ValueKey<String>('admin-priority-request-photo-request-1'),
+      ),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.text('Requests'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.byKey(const ValueKey<String>('admin-request-queue-photo-request-1')),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.text('Monstera × 4'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('REFERENCE PHOTO'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey<String>('admin-request-reference-photo')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey<String>('admin-reference-photo-image')),
+      findsOneWidget,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('stock match finder lists plants with quantity controls', (
     tester,
   ) async {
@@ -391,6 +430,10 @@ Future<void> _pumpStockMatchFinderApp(
 }
 
 final class _FakeAdminAccountsRepository implements AdminAccountsRepository {
+  _FakeAdminAccountsRepository({this.referencePhotoUrl});
+
+  final String? referencePhotoUrl;
+
   int approveCalls = 0;
   int approveListingCalls = 0;
   int matchCalls = 0;
@@ -404,7 +447,7 @@ final class _FakeAdminAccountsRepository implements AdminAccountsRepository {
   @override
   Future<AppResult<AdminDashboard>> loadDashboard() async {
     dashboardCalls += 1;
-    return const AppSuccess<AdminDashboard>(
+    return AppSuccess<AdminDashboard>(
       AdminDashboard(
         openRequestCount: 1,
         matchingRequestCount: 1,
@@ -424,8 +467,8 @@ final class _FakeAdminAccountsRepository implements AdminAccountsRepository {
           quantity: 4,
           matchedQuantity: 0,
           status: 'NEW',
-          referencePhotoUrl: null,
-          requestingNursery: AdminNurserySummary(
+          referencePhotoUrl: referencePhotoUrl,
+          requestingNursery: const AdminNurserySummary(
             id: 'nursery-1',
             nurseryName: 'Green Leaf Nursery',
             city: 'Dubai',
@@ -491,7 +534,7 @@ final class _FakeAdminAccountsRepository implements AdminAccountsRepository {
   @override
   Future<AppResult<List<AdminStockRequest>>> loadStockRequests() async {
     stockRequestsCalls += 1;
-    return const AppSuccess<List<AdminStockRequest>>(<AdminStockRequest>[
+    return AppSuccess<List<AdminStockRequest>>(<AdminStockRequest>[
       AdminStockRequest(
         id: 'request-1',
         plantName: 'Monstera',
@@ -500,8 +543,8 @@ final class _FakeAdminAccountsRepository implements AdminAccountsRepository {
         quantity: 4,
         matchedQuantity: 1,
         status: 'PARTIALLY_MATCHED',
-        referencePhotoUrl: null,
-        requestingNursery: AdminNurserySummary(
+        referencePhotoUrl: referencePhotoUrl,
+        requestingNursery: const AdminNurserySummary(
           id: 'nursery-1',
           nurseryName: 'Green Leaf Nursery',
           city: 'Dubai',
@@ -515,7 +558,10 @@ final class _FakeAdminAccountsRepository implements AdminAccountsRepository {
   Future<AppResult<AdminStockRequest>> loadStockRequestDetail(
     String requestId,
   ) async {
-    return const AppSuccess<AdminStockRequest>(_stockRequest);
+    final stockRequest = referencePhotoUrl == null
+        ? _stockRequest
+        : _stockRequest.copyWith(referencePhotoUrl: referencePhotoUrl);
+    return AppSuccess<AdminStockRequest>(stockRequest);
   }
 
   @override
@@ -656,6 +702,8 @@ const _stockRequest = AdminStockRequest(
     contactPhone: '+971500000000',
   ),
 );
+
+const _referencePhotoUrl = 'http://127.0.0.1:8080/api/v1/files/request.jpg';
 
 final _createdAt = DateTime.utc(2026, 2, 1, 8);
 final _updatedAt = DateTime.utc(2026, 2, 2, 10);

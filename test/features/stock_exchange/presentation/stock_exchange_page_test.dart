@@ -6,6 +6,7 @@ import 'package:green_warrior_app/features/stock_exchange/domain/entities/nurser
 import 'package:green_warrior_app/features/stock_exchange/domain/entities/paginated_page.dart';
 import 'package:green_warrior_app/features/stock_exchange/domain/entities/plant_category.dart';
 import 'package:green_warrior_app/features/stock_exchange/domain/entities/plant_listing.dart';
+import 'package:green_warrior_app/features/stock_exchange/domain/entities/plant_request_suggestion.dart';
 import 'package:green_warrior_app/features/stock_exchange/domain/entities/stock_request.dart';
 import 'package:green_warrior_app/features/stock_exchange/domain/repositories/stock_exchange_repository.dart';
 import 'package:green_warrior_app/features/stock_exchange/presentation/pages/stock_exchange_page.dart';
@@ -91,7 +92,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(repository.dashboardCalls, 3);
 
-    await tester.tap(find.text('Update inventory'));
+    await tester.tap(find.text('Manage inventory'));
     await tester.pumpAndSettle();
     expect(repository.myInventoryCalls, 1);
 
@@ -219,6 +220,28 @@ final class _FakeRepository implements StockExchangeRepository {
   Future<AppResult<List<StockRequest>>> loadRequests() async {
     requestCalls += 1;
     return const AppSuccess<List<StockRequest>>(<StockRequest>[]);
+  }
+
+  @override
+  Future<AppResult<List<PlantRequestSuggestion>>> loadStockRequestSuggestions({
+    required String query,
+    PlantCategory? category,
+    int limit = 10,
+  }) async {
+    return const AppSuccess<List<PlantRequestSuggestion>>(
+      <PlantRequestSuggestion>[
+        PlantRequestSuggestion(
+          plantName: 'Date palm',
+          category: PlantCategory.palms,
+          specification: '60cm pot',
+          availableQuantity: 120,
+          inventoryCount: 4,
+          myPreviousRequestCount: 2,
+          globalRequestCount: 18,
+          source: PlantRequestSuggestionSource.inventoryAndHistory,
+        ),
+      ],
+    );
   }
 
   @override

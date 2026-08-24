@@ -1,6 +1,7 @@
 import 'package:green_warrior_app/core/result/app_result.dart';
 import 'package:green_warrior_app/features/auth/domain/entities/auth_session.dart';
 import 'package:green_warrior_app/features/auth/domain/entities/auth_user.dart';
+import 'package:green_warrior_app/features/auth/domain/entities/forgot_password_result.dart';
 import 'package:green_warrior_app/features/auth/domain/entities/google_auth_result.dart';
 import 'package:green_warrior_app/features/auth/domain/entities/google_registration_draft.dart';
 import 'package:green_warrior_app/features/auth/domain/entities/nursery_registration.dart';
@@ -18,6 +19,15 @@ abstract interface class AuthRepository {
   Future<AppResult<AuthSession>> login({
     required String email,
     required String password,
+  });
+
+  Future<AppResult<ForgotPasswordResult>> requestPasswordReset({
+    required String email,
+  });
+
+  Future<AppResult<void>> resetPassword({
+    required String token,
+    required String newPassword,
   });
 
   Future<AppResult<GoogleAuthResult>> signInWithGoogle();

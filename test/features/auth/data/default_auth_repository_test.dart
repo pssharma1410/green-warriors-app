@@ -61,6 +61,89 @@ void main() {
       );
     },
   );
+
+  test(
+    'requestPasswordReset posts email and maps Google-only response',
+    () async {
+      final apiClient = ApiClient(
+        baseUrl: Uri.parse('http://127.0.0.1:8080'),
+        enableNetworkLogs: false,
+        getAccessToken: () => null,
+      );
+      RequestOptions? captured;
+      apiClient.dio.httpClientAdapter = _JsonAdapter((options) {
+        captured = options;
+        return '''
+{
+  "status": "GOOGLE_SIGN_IN_REQUIRED",
+  "message": "This account was signed up using Google."
+}
+''';
+      });
+
+      final repository = DefaultAuthRepository(
+        apiClient: apiClient,
+        secureStorage: _MemorySecureStorage(),
+        biometricAuth: _FakeBiometricAuth(),
+        accessTokenHolder: AccessTokenHolder(),
+        googleAuthService: _FakeGoogleAuthService(),
+      );
+
+      final result = await repository.requestPasswordReset(
+        email: 'nursery@example.com',
+      );
+
+      expect(result.isSuccess, isTrue);
+      expect(captured?.method, 'POST');
+      expect(
+        captured?.uri.toString(),
+        'http://127.0.0.1:8080/api/v1/auth/forgot-password',
+      );
+      expect(captured?.data, <String, Object?>{'email': 'nursery@example.com'});
+    },
+  );
+
+  test('resetPassword posts token and new password', () async {
+    final apiClient = ApiClient(
+      baseUrl: Uri.parse('http://127.0.0.1:8080'),
+      enableNetworkLogs: false,
+      getAccessToken: () => null,
+    );
+    RequestOptions? captured;
+    apiClient.dio.httpClientAdapter = _JsonAdapter((options) {
+      captured = options;
+      return '''
+{
+  "status": "PASSWORD_RESET",
+  "message": "Your password has been reset."
+}
+''';
+    });
+
+    final repository = DefaultAuthRepository(
+      apiClient: apiClient,
+      secureStorage: _MemorySecureStorage(),
+      biometricAuth: _FakeBiometricAuth(),
+      accessTokenHolder: AccessTokenHolder(),
+      googleAuthService: _FakeGoogleAuthService(),
+    );
+
+    final result = await repository.resetPassword(
+      token: 'raw-token',
+      newPassword: 'NewStrongPass1!',
+    );
+
+    expect(result.isSuccess, isTrue);
+    expect(captured?.method, 'POST');
+    expect(
+      captured?.uri.toString(),
+      'http://127.0.0.1:8080/api/v1/auth/reset-password',
+    );
+    expect(captured?.data, <String, Object?>{
+      'token': 'raw-token',
+      'newPassword': 'NewStrongPass1!',
+    });
+  });
 }
 
 final class _FakeGoogleAuthService implements GoogleAuthService {

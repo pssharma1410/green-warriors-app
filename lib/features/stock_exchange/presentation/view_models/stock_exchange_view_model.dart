@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:green_warrior_app/core/result/app_result.dart';
 import 'package:green_warrior_app/features/stock_exchange/domain/entities/nursery_dashboard.dart';
 import 'package:green_warrior_app/features/stock_exchange/domain/entities/plant_category.dart';
 import 'package:green_warrior_app/features/stock_exchange/domain/entities/plant_listing.dart';
+import 'package:green_warrior_app/features/stock_exchange/domain/entities/plant_request_suggestion.dart';
 import 'package:green_warrior_app/features/stock_exchange/domain/entities/stock_request.dart';
 import 'package:green_warrior_app/features/stock_exchange/presentation/state/stock_exchange_state.dart';
 import 'package:green_warrior_app/features/stock_exchange/presentation/view_models/stock_exchange_dependencies.dart';
@@ -15,9 +18,19 @@ final stockExchangeViewModelProvider =
 class StockExchangeViewModel extends Notifier<StockExchangeState> {
   static const int _inventoryPageSize = 20;
   static const int _myInventoryPageSize = 50;
+  static const int _stockRequestSuggestionLimit = 10;
+  static const Duration _stockRequestSuggestionDebounce = Duration(
+    milliseconds: 320,
+  );
+
+  Timer? _stockRequestSuggestionTimer;
+  int _stockRequestSuggestionSerial = 0;
 
   @override
-  StockExchangeState build() => const StockExchangeState();
+  StockExchangeState build() {
+    ref.onDispose(() => _stockRequestSuggestionTimer?.cancel());
+    return const StockExchangeState();
+  }
 
   Future<void> load() async {
     state = state.copyWith(status: StockExchangeStatus.loading);
@@ -171,6 +184,79 @@ class StockExchangeViewModel extends Notifier<StockExchangeState> {
       ),
       failure: (failure) => state.copyWith(
         status: StockExchangeStatus.ready,
+        errorMessage: failure.message,
+      ),
+    );
+  }
+
+  void searchStockRequestSuggestions({
+    required String query,
+    required PlantCategory category,
+  }) {
+    final normalizedQuery = query.trim();
+    _stockRequestSuggestionTimer?.cancel();
+    _stockRequestSuggestionSerial++;
+
+    if (normalizedQuery.length < 2) {
+      state = state.copyWith(
+        stockRequestSuggestionQuery: normalizedQuery,
+        stockRequestSuggestions: const <PlantRequestSuggestion>[],
+        stockRequestSuggestionsLoading: false,
+      );
+      return;
+    }
+
+    state = state.copyWith(
+      stockRequestSuggestionQuery: normalizedQuery,
+      stockRequestSuggestions: const <PlantRequestSuggestion>[],
+      stockRequestSuggestionsLoading: true,
+    );
+    final requestSerial = _stockRequestSuggestionSerial;
+    _stockRequestSuggestionTimer = Timer(_stockRequestSuggestionDebounce, () {
+      unawaited(
+        _loadStockRequestSuggestions(
+          query: normalizedQuery,
+          category: category,
+          requestSerial: requestSerial,
+        ),
+      );
+    });
+  }
+
+  void clearStockRequestSuggestions() {
+    _stockRequestSuggestionTimer?.cancel();
+    _stockRequestSuggestionSerial++;
+    state = state.copyWith(
+      stockRequestSuggestions: const <PlantRequestSuggestion>[],
+      stockRequestSuggestionQuery: '',
+      stockRequestSuggestionsLoading: false,
+    );
+  }
+
+  Future<void> _loadStockRequestSuggestions({
+    required String query,
+    required PlantCategory category,
+    required int requestSerial,
+  }) async {
+    final result = await ref
+        .read(stockExchangeRepositoryProvider)
+        .loadStockRequestSuggestions(
+          query: query,
+          category: category,
+          limit: _stockRequestSuggestionLimit,
+        );
+    if (requestSerial != _stockRequestSuggestionSerial ||
+        query != state.stockRequestSuggestionQuery) {
+      return;
+    }
+    state = result.when(
+      success: (suggestions) => state.copyWith(
+        stockRequestSuggestions: suggestions,
+        stockRequestSuggestionsLoading: false,
+      ),
+      failure: (failure) => state.copyWith(
+        stockRequestSuggestions: const <PlantRequestSuggestion>[],
+        stockRequestSuggestionsLoading: false,
         errorMessage: failure.message,
       ),
     );

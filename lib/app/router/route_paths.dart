@@ -3,6 +3,8 @@ abstract final class RoutePaths {
   static const String home = '/';
   static const String welcome = '/welcome';
   static const String login = '/login';
+  static const String forgotPassword = '/forgot-password';
+  static const String resetPassword = '/reset-password';
   static const String register = '/register';
   static const String accountPending = '/account-pending';
   static const String accountApproved = '/account-approved';

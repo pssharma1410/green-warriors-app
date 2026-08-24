@@ -48,6 +48,13 @@ iOS simulator, web, and desktop. Android physical devices can use
 laptop's local network URL. Release builds must pass a live `API_BASE_URL`. Do
 not commit secrets or production credentials.
 
+Run against the live backend custom domain with:
+
+```bash
+scripts/run_live.sh
+DEVICE=ios scripts/run_live.sh
+```
+
 ## Builds
 
 Android debug:
@@ -65,9 +72,9 @@ file private.
 ```bash
 flutter build apk --release \
   --target lib/main_production.dart \
-  --dart-define=APP_ENV=production \
-  --dart-define=API_BASE_URL=https://your-live-backend.example.com \
-  --dart-define=ENABLE_NETWORK_LOGS=false
+  --dart-define-from-file=.env/production_beanstalk.json
+
+scripts/build_playstore.sh
 ```
 
 iOS archive preparation:

@@ -8,6 +8,7 @@ import 'package:green_warrior_app/core/widgets/app_loading_state.dart';
 import 'package:green_warrior_app/features/admin_accounts/domain/entities/admin_stock_request.dart';
 import 'package:green_warrior_app/features/admin_accounts/presentation/state/admin_stock_match_state.dart';
 import 'package:green_warrior_app/features/admin_accounts/presentation/view_models/admin_stock_match_view_model.dart';
+import 'package:green_warrior_app/features/admin_accounts/presentation/widgets/admin_detail_widgets.dart';
 
 const double _operatorDetailTextSm = 11;
 const double _operatorDetailTextMd = 12.5;
@@ -113,6 +114,10 @@ class _RequestDetailBody extends StatelessWidget {
             children: <Widget>[
               _RequestingNurseryCard(request: request),
               const SizedBox(height: 14),
+              if (_hasReferencePhoto(request)) ...<Widget>[
+                _ReferencePhotoCard(request: request),
+                const SizedBox(height: 14),
+              ],
               _RequestNeedCard(request: request),
               const SizedBox(height: 14),
               _MatchProgressCard(request: request),
@@ -194,6 +199,38 @@ class _OperatorRequestHeader extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _ReferencePhotoCard extends StatelessWidget {
+  const _ReferencePhotoCard({required this.request});
+
+  final AdminStockRequest request;
+
+  @override
+  Widget build(BuildContext context) {
+    return _OperatorCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          const Text(
+            'REFERENCE PHOTO',
+            style: TextStyle(
+              color: AppColors.textMuted,
+              fontSize: _operatorDetailTextSm,
+              fontWeight: FontWeight.w800,
+              letterSpacing: 0.9,
+            ),
+          ),
+          const SizedBox(height: 12),
+          AdminReferencePhoto(
+            key: const ValueKey('admin-request-reference-photo'),
+            url: request.referencePhotoUrl,
+            height: 220,
+          ),
+        ],
       ),
     );
   }
@@ -539,6 +576,11 @@ int _remainingQuantity(AdminStockRequest request) {
 
 bool _isFullyMatched(AdminStockRequest request) {
   return request.status == 'MATCHED' || _remainingQuantity(request) == 0;
+}
+
+bool _hasReferencePhoto(AdminStockRequest request) {
+  final url = request.referencePhotoUrl?.trim();
+  return url != null && url.isNotEmpty;
 }
 
 String _matchProgressLabel(AdminStockRequest request) {

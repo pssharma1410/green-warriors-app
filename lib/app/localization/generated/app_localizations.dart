@@ -272,6 +272,108 @@ abstract class AppLocalizations {
   /// **'Language'**
   String get loginLanguageToggleLabel;
 
+  /// No description provided for @forgotPasswordTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Forgot password'**
+  String get forgotPasswordTitle;
+
+  /// No description provided for @forgotPasswordMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your account email and we\'ll send a reset link if password sign-in is available.'**
+  String get forgotPasswordMessage;
+
+  /// No description provided for @forgotPasswordSubmitAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Send reset link'**
+  String get forgotPasswordSubmitAction;
+
+  /// No description provided for @forgotPasswordEmailSentTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Check your email'**
+  String get forgotPasswordEmailSentTitle;
+
+  /// No description provided for @forgotPasswordEmailSentMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'If an account exists for this email, a password reset link has been sent.'**
+  String get forgotPasswordEmailSentMessage;
+
+  /// No description provided for @forgotPasswordGoogleTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Use Google sign-in'**
+  String get forgotPasswordGoogleTitle;
+
+  /// No description provided for @forgotPasswordGoogleMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'This account was signed up using Google. Continue with Google to sign in.'**
+  String get forgotPasswordGoogleMessage;
+
+  /// No description provided for @forgotPasswordBackToLoginAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to sign in'**
+  String get forgotPasswordBackToLoginAction;
+
+  /// No description provided for @resetPasswordTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset password'**
+  String get resetPasswordTitle;
+
+  /// No description provided for @resetPasswordNewPasswordLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'New password'**
+  String get resetPasswordNewPasswordLabel;
+
+  /// No description provided for @resetPasswordConfirmPasswordLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm password'**
+  String get resetPasswordConfirmPasswordLabel;
+
+  /// No description provided for @resetPasswordSubmitAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset password'**
+  String get resetPasswordSubmitAction;
+
+  /// No description provided for @resetPasswordSuccessTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Password reset'**
+  String get resetPasswordSuccessTitle;
+
+  /// No description provided for @resetPasswordSuccessMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Your password has been updated. Sign in with the new password.'**
+  String get resetPasswordSuccessMessage;
+
+  /// No description provided for @resetPasswordBackToLoginAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to sign in'**
+  String get resetPasswordBackToLoginAction;
+
+  /// No description provided for @resetPasswordMissingTokenError.
+  ///
+  /// In en, this message translates to:
+  /// **'This reset link is missing a token. Please request a new password reset link.'**
+  String get resetPasswordMissingTokenError;
+
+  /// No description provided for @resetPasswordMismatchError.
+  ///
+  /// In en, this message translates to:
+  /// **'Passwords do not match.'**
+  String get resetPasswordMismatchError;
+
   /// No description provided for @registerTitle.
   ///
   /// In en, this message translates to:

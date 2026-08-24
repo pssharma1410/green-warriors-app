@@ -1,7 +1,7 @@
 name: green_warrior_app
 description: A scalable feature-first Flutter foundation for Android and iOS.
 publish_to: none
-version: 1.0.1+2
+version: 2.0.1+8
 
 environment:
   sdk: ">=3.11.0 <4.0.0"

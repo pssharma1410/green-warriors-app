@@ -5,7 +5,11 @@ enum PlantCategory {
   shrubs('SHRUBS', 'Shrubs'),
   indoor('INDOOR', 'Indoor'),
   succulents('SUCCULENTS', 'Succulents'),
-  grass('GRASS', 'Grass');
+  grass('GRASS', 'Grass'),
+  groundCover('GROUND_COVER', 'Ground cover'),
+  specimenTree('SPECIMEN_TREE', 'Specimen Tree'),
+  specimenShrubs('SPECIMEN_SHRUBS', 'Specimen Shrubs'),
+  specimenPalm('SPECIMEN_PALM', 'Specimen Palm');
 
   const PlantCategory(this.apiValue, this.label);
 
@@ -19,6 +23,10 @@ enum PlantCategory {
     indoor,
     succulents,
     grass,
+    groundCover,
+    specimenTree,
+    specimenShrubs,
+    specimenPalm,
   ];
 
   static List<PlantCategory> get browseChips => const <PlantCategory>[
@@ -48,10 +56,11 @@ enum PlantCategory {
       'SUCCULENTS' ||
       'SUCCULENTS_CACTUS' ||
       'SUCCULENT_CACTUS' => PlantCategory.succulents,
-      'GRASS' ||
-      'GROUNDCOVER' ||
-      'GROUND_COVER' ||
-      'GRASS_GROUND_COVER' => PlantCategory.grass,
+      'GRASS' || 'GRASS_GROUND_COVER' => PlantCategory.grass,
+      'GROUNDCOVER' || 'GROUND_COVER' => PlantCategory.groundCover,
+      'SPECIMEN_TREE' || 'SPECIMEN_TREES' => PlantCategory.specimenTree,
+      'SPECIMEN_SHRUB' || 'SPECIMEN_SHRUBS' => PlantCategory.specimenShrubs,
+      'SPECIMEN_PALM' || 'SPECIMEN_PALMS' => PlantCategory.specimenPalm,
       _ => PlantCategory.shrubs,
     };
   }

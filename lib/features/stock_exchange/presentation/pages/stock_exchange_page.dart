@@ -11,6 +11,7 @@ import 'package:green_warrior_app/core/widgets/app_exit_confirmation_dialog.dart
 import 'package:green_warrior_app/features/stock_exchange/domain/entities/nursery_dashboard.dart';
 import 'package:green_warrior_app/features/stock_exchange/domain/entities/plant_category.dart';
 import 'package:green_warrior_app/features/stock_exchange/domain/entities/plant_listing.dart';
+import 'package:green_warrior_app/features/stock_exchange/domain/entities/plant_request_suggestion.dart';
 import 'package:green_warrior_app/features/stock_exchange/domain/entities/stock_request.dart';
 import 'package:green_warrior_app/features/stock_exchange/presentation/state/stock_exchange_state.dart';
 import 'package:green_warrior_app/features/stock_exchange/presentation/view_models/stock_exchange_view_model.dart';
@@ -3534,6 +3535,9 @@ class _RequestStockSheetState extends ConsumerState<_RequestStockSheet> {
 
   @override
   void dispose() {
+    ref
+        .read(stockExchangeViewModelProvider.notifier)
+        .clearStockRequestSuggestions();
     _plantNameController.dispose();
     _quantityController.dispose();
     _unitController.dispose();
@@ -3544,7 +3548,8 @@ class _RequestStockSheetState extends ConsumerState<_RequestStockSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final isBusy = ref.watch(stockExchangeViewModelProvider).isBusy;
+    final stockState = ref.watch(stockExchangeViewModelProvider);
+    final isBusy = stockState.isBusy;
     return FractionallySizedBox(
       heightFactor: 1,
       child: ColoredBox(
@@ -3589,15 +3594,20 @@ class _RequestStockSheetState extends ConsumerState<_RequestStockSheet> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
-                      _RequestWireField(
+                      _RequestSuggestionField(
                         controller: _plantNameController,
                         label: 'PLANT NAME',
+                        suggestions: stockState.stockRequestSuggestions,
+                        isLoading: stockState.stockRequestSuggestionsLoading,
+                        onChanged: _searchSuggestions,
+                        onSuggestionSelected: _selectSuggestion,
                       ),
                       _RequestWireCategoryDropdown(
                         value: _selectedCategory,
                         onChanged: (category) {
                           if (category != null) {
                             setState(() => _selectedCategory = category);
+                            _searchSuggestions(_plantNameController.text);
                           }
                         },
                       ),
@@ -3717,8 +3727,38 @@ class _RequestStockSheetState extends ConsumerState<_RequestStockSheet> {
           referencePhotoPath: _photoPaths.isEmpty ? null : _photoPaths.first,
         );
     if (success && mounted) {
+      ref
+          .read(stockExchangeViewModelProvider.notifier)
+          .clearStockRequestSuggestions();
       Navigator.of(context).pop();
     }
+  }
+
+  void _searchSuggestions(String value) {
+    ref
+        .read(stockExchangeViewModelProvider.notifier)
+        .searchStockRequestSuggestions(
+          query: value,
+          category: _selectedCategory,
+        );
+  }
+
+  void _selectSuggestion(PlantRequestSuggestion suggestion) {
+    final specification = suggestion.specification;
+    setState(() {
+      _plantNameController.text = suggestion.plantName;
+      _plantNameController.selection = TextSelection.collapsed(
+        offset: _plantNameController.text.length,
+      );
+      _selectedCategory = suggestion.category;
+      if (specification != null && specification.trim().isNotEmpty) {
+        _preferredSizeController.text = specification;
+      }
+    });
+    ref
+        .read(stockExchangeViewModelProvider.notifier)
+        .clearStockRequestSuggestions();
+    FocusScope.of(context).unfocus();
   }
 
   DateTime? _parseWireDate(String value) {
@@ -4284,6 +4324,230 @@ class _RequestWireField extends StatelessWidget {
   }
 }
 
+class _RequestSuggestionField extends StatelessWidget {
+  const _RequestSuggestionField({
+    required this.controller,
+    required this.label,
+    required this.suggestions,
+    required this.isLoading,
+    required this.onChanged,
+    required this.onSuggestionSelected,
+  });
+
+  final TextEditingController controller;
+  final String label;
+  final List<PlantRequestSuggestion> suggestions;
+  final bool isLoading;
+  final ValueChanged<String> onChanged;
+  final ValueChanged<PlantRequestSuggestion> onSuggestionSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final showDropdown = isLoading || suggestions.isNotEmpty;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 17),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Text(
+            label,
+            style: const TextStyle(
+              color: _wireMuted,
+              fontSize: 12.5,
+              height: 1.15,
+              letterSpacing: 1.1,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: 8),
+          TextFormField(
+            controller: controller,
+            onChanged: onChanged,
+            textInputAction: TextInputAction.next,
+            style: const TextStyle(
+              color: _wireText,
+              fontSize: 16,
+              height: 1.15,
+              fontWeight: FontWeight.w500,
+            ),
+            decoration: InputDecoration(
+              filled: true,
+              fillColor: _wireWhite,
+              suffixIcon: isLoading
+                  ? const Padding(
+                      padding: EdgeInsets.all(13),
+                      child: SizedBox.square(
+                        dimension: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      ),
+                    )
+                  : const Icon(Icons.keyboard_arrow_down, color: _wireMuted),
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 20,
+                vertical: 15,
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(15),
+                borderSide: const BorderSide(color: _wireBorder, width: 1.35),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(15),
+                borderSide: const BorderSide(color: _wireTeal, width: 1.6),
+              ),
+              errorBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(15),
+                borderSide: const BorderSide(color: AppColors.danger),
+              ),
+              focusedErrorBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(15),
+                borderSide: const BorderSide(color: AppColors.danger),
+              ),
+            ),
+            validator: (value) =>
+                value == null || value.trim().isEmpty ? 'Required' : null,
+          ),
+          if (showDropdown) ...<Widget>[
+            const SizedBox(height: 8),
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxHeight: 242),
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: _wireWhite,
+                  border: Border.all(color: _wireBorder, width: 1.25),
+                  borderRadius: BorderRadius.circular(15),
+                ),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(14),
+                  child: suggestions.isEmpty
+                      ? const _RequestSuggestionLoadingRow()
+                      : ListView.separated(
+                          shrinkWrap: true,
+                          padding: EdgeInsets.zero,
+                          itemCount: suggestions.length,
+                          separatorBuilder: (_, _) =>
+                              const Divider(height: 1, color: _wireBorder),
+                          itemBuilder: (context, index) {
+                            final suggestion = suggestions[index];
+                            return _RequestSuggestionTile(
+                              suggestion: suggestion,
+                              onTap: () => onSuggestionSelected(suggestion),
+                            );
+                          },
+                        ),
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _RequestSuggestionLoadingRow extends StatelessWidget {
+  const _RequestSuggestionLoadingRow();
+
+  @override
+  Widget build(BuildContext context) {
+    return const SizedBox(
+      height: 54,
+      child: Center(
+        child: SizedBox.square(
+          dimension: 18,
+          child: CircularProgressIndicator(strokeWidth: 2),
+        ),
+      ),
+    );
+  }
+}
+
+class _RequestSuggestionTile extends StatelessWidget {
+  const _RequestSuggestionTile({required this.suggestion, required this.onTap});
+
+  final PlantRequestSuggestion suggestion;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final specification = suggestion.specification;
+    final subtitleParts = <String>[
+      if (specification != null && specification.trim().isNotEmpty)
+        specification,
+      suggestion.source.label,
+      if (suggestion.availableQuantity > 0)
+        '${suggestion.availableQuantity} available',
+    ];
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
+        child: Row(
+          children: <Widget>[
+            Container(
+              width: 34,
+              height: 34,
+              decoration: BoxDecoration(
+                color: _wireNote,
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: _wireBorder),
+              ),
+              child: const Icon(
+                Icons.local_florist_outlined,
+                size: 18,
+                color: _wireTeal,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  Text(
+                    suggestion.plantName,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: _wireText,
+                      fontSize: 15.5,
+                      height: 1.15,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    subtitleParts.join(' · '),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: _wireMuted,
+                      fontSize: 12.5,
+                      height: 1.15,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 10),
+            Text(
+              suggestion.category.label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                color: _wireMuted,
+                fontSize: 12,
+                height: 1.15,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class _RequestWireCategoryDropdown extends StatelessWidget {
   const _RequestWireCategoryDropdown({
     required this.value,
@@ -4312,6 +4576,7 @@ class _RequestWireCategoryDropdown extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           DropdownButtonFormField<PlantCategory>(
+            key: ValueKey<PlantCategory>(value),
             initialValue: value,
             dropdownColor: _wireWhite,
             iconEnabledColor: _wireMuted,

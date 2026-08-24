@@ -36,6 +36,7 @@ import 'package:green_warrior_app/features/stock_exchange/domain/entities/plant_
 import 'package:green_warrior_app/features/stock_exchange/domain/entities/plant_listing.dart';
 import 'package:green_warrior_app/features/stock_exchange/domain/entities/nursery_dashboard.dart';
 import 'package:green_warrior_app/features/stock_exchange/domain/entities/paginated_page.dart';
+import 'package:green_warrior_app/features/stock_exchange/domain/entities/plant_request_suggestion.dart';
 import 'package:green_warrior_app/features/stock_exchange/domain/entities/stock_request.dart';
 import 'package:green_warrior_app/features/stock_exchange/domain/repositories/stock_exchange_repository.dart';
 import 'package:green_warrior_app/features/stock_exchange/presentation/view_models/stock_exchange_dependencies.dart';
@@ -177,7 +178,9 @@ void main() {
 
     await tester.tap(find.byIcon(Icons.person_outline));
     await tester.pump();
-    await tester.tap(find.text('Logout'));
+    await tester.ensureVisible(find.text('Log out'));
+    await tester.pump();
+    await tester.tap(find.text('Log out'));
     await tester.pump();
     expect(find.text('Log out?'), findsOneWidget);
 
@@ -461,6 +464,17 @@ final class _FakeStockRepository implements StockExchangeRepository {
   @override
   Future<AppResult<List<StockRequest>>> loadRequests() async {
     return const AppSuccess<List<StockRequest>>(<StockRequest>[]);
+  }
+
+  @override
+  Future<AppResult<List<PlantRequestSuggestion>>> loadStockRequestSuggestions({
+    required String query,
+    PlantCategory? category,
+    int limit = 10,
+  }) async {
+    return const AppSuccess<List<PlantRequestSuggestion>>(
+      <PlantRequestSuggestion>[],
+    );
   }
 
   @override

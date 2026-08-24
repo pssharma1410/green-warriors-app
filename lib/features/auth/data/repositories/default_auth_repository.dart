@@ -7,13 +7,16 @@ import 'package:green_warrior_app/core/network/network_failure_mapper.dart';
 import 'package:green_warrior_app/core/result/app_result.dart';
 import 'package:green_warrior_app/core/storage/secure_storage.dart';
 import 'package:green_warrior_app/features/auth/data/dto/auth_response_dto.dart';
+import 'package:green_warrior_app/features/auth/data/dto/forgot_password_request_dto.dart';
 import 'package:green_warrior_app/features/auth/data/dto/google_auth_request_dto.dart';
 import 'package:green_warrior_app/features/auth/data/dto/google_auth_response_dto.dart';
 import 'package:green_warrior_app/features/auth/data/dto/google_registration_request_dto.dart';
 import 'package:green_warrior_app/features/auth/data/dto/login_request_dto.dart';
+import 'package:green_warrior_app/features/auth/data/dto/password_reset_response_dto.dart';
 import 'package:green_warrior_app/features/auth/data/dto/refresh_request_dto.dart';
 import 'package:green_warrior_app/features/auth/data/dto/register_request_dto.dart';
 import 'package:green_warrior_app/features/auth/data/dto/register_response_dto.dart';
+import 'package:green_warrior_app/features/auth/data/dto/reset_password_request_dto.dart';
 import 'package:green_warrior_app/features/auth/data/dto/user_summary_dto.dart';
 import 'package:green_warrior_app/features/auth/data/mappers/auth_response_mapper.dart';
 import 'package:green_warrior_app/features/auth/data/mappers/register_response_mapper.dart';
@@ -21,6 +24,7 @@ import 'package:green_warrior_app/features/auth/data/mappers/user_summary_mapper
 import 'package:green_warrior_app/features/auth/data/services/google_auth_service.dart';
 import 'package:green_warrior_app/features/auth/domain/entities/auth_session.dart';
 import 'package:green_warrior_app/features/auth/domain/entities/auth_user.dart';
+import 'package:green_warrior_app/features/auth/domain/entities/forgot_password_result.dart';
 import 'package:green_warrior_app/features/auth/domain/entities/google_auth_result.dart';
 import 'package:green_warrior_app/features/auth/domain/entities/google_registration_draft.dart';
 import 'package:green_warrior_app/features/auth/domain/entities/nursery_registration.dart';
@@ -91,6 +95,48 @@ final class DefaultAuthRepository implements AuthRepository {
       return AppSuccess<AuthSession>(session);
     } on DioException catch (exception) {
       return AppFailureResult<AuthSession>(_mapFailure(exception));
+    }
+  }
+
+  @override
+  Future<AppResult<ForgotPasswordResult>> requestPasswordReset({
+    required String email,
+  }) async {
+    try {
+      final response = await _apiClient.dio.post<Map<String, Object?>>(
+        '/api/v1/auth/forgot-password',
+        data: ForgotPasswordRequestDto(email: email).toJson(),
+      );
+      final dto = PasswordResetResponseDto.fromJson(response.data!);
+      return AppSuccess<ForgotPasswordResult>(dto.toForgotPasswordResult());
+    } on DioException catch (exception) {
+      return AppFailureResult<ForgotPasswordResult>(_mapFailure(exception));
+    } on Object catch (exception) {
+      return AppFailureResult<ForgotPasswordResult>(
+        UnexpectedFailure(
+          message: 'Password reset request failed. Please try again.',
+          cause: exception,
+        ),
+      );
+    }
+  }
+
+  @override
+  Future<AppResult<void>> resetPassword({
+    required String token,
+    required String newPassword,
+  }) async {
+    try {
+      await _apiClient.dio.post<Map<String, Object?>>(
+        '/api/v1/auth/reset-password',
+        data: ResetPasswordRequestDto(
+          token: token,
+          newPassword: newPassword,
+        ).toJson(),
+      );
+      return const AppSuccess<void>(null);
+    } on DioException catch (exception) {
+      return AppFailureResult<void>(_mapFailure(exception));
     }
   }
 

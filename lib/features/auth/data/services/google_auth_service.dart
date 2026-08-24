@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:green_warrior_app/app/config/app_config.dart';
@@ -93,22 +94,11 @@ final class FirebaseGoogleAuthService implements GoogleAuthService {
         ),
       );
     } on GoogleSignInException catch (exception) {
-      final message = switch (exception.code) {
-        GoogleSignInExceptionCode.canceled => 'Google sign-in was cancelled.',
-        GoogleSignInExceptionCode.interrupted =>
-          'Google sign-in was interrupted. Please try again.',
-        GoogleSignInExceptionCode.clientConfigurationError =>
-          'Google sign-in is not configured correctly for this app.',
-        GoogleSignInExceptionCode.providerConfigurationError =>
-          'Google sign-in is not available right now.',
-        GoogleSignInExceptionCode.uiUnavailable =>
-          'Google sign-in UI is not available on this device.',
-        GoogleSignInExceptionCode.userMismatch =>
-          'Google sign-in returned a different account. Please try again.',
-        _ => 'Google sign-in failed. Please try again.',
-      };
       return AppFailureResult<FirebaseGoogleIdentity>(
-        AuthenticationFailure(message: message, cause: exception),
+        AuthenticationFailure(
+          message: _googleSignInFailureMessage(exception),
+          cause: exception,
+        ),
       );
     } on FirebaseAuthException catch (exception) {
       return AppFailureResult<FirebaseGoogleIdentity>(
@@ -156,5 +146,24 @@ final class FirebaseGoogleAuthService implements GoogleAuthService {
     await _googleSignIn.initialize(
       serverClientId: _config.googleServerClientIdOrNull,
     );
+  }
+
+  String _googleSignInFailureMessage(GoogleSignInException exception) {
+    final description = exception.description;
+    final details = exception.details;
+    final debugDetails =
+        'code=${exception.code.name}'
+        '${description == null ? '' : ' | description=$description'}'
+        '${details == null ? '' : ' | details=$details'}';
+    debugPrint('Google sign-in failed: $debugDetails');
+
+    final lines = <String>['Google error: ${exception.code.name}'];
+    if (description != null && description.trim().isNotEmpty) {
+      lines.add('Description: ${description.trim()}');
+    }
+    if (details != null && details.toString().trim().isNotEmpty) {
+      lines.add('Details: ${details.toString().trim()}');
+    }
+    return lines.join('\n');
   }
 }

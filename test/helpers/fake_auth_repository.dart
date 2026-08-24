@@ -2,6 +2,7 @@ import 'package:green_warrior_app/core/errors/app_failure.dart';
 import 'package:green_warrior_app/core/result/app_result.dart';
 import 'package:green_warrior_app/features/auth/domain/entities/auth_session.dart';
 import 'package:green_warrior_app/features/auth/domain/entities/auth_user.dart';
+import 'package:green_warrior_app/features/auth/domain/entities/forgot_password_result.dart';
 import 'package:green_warrior_app/features/auth/domain/entities/google_auth_result.dart';
 import 'package:green_warrior_app/features/auth/domain/entities/google_registration_draft.dart';
 import 'package:green_warrior_app/features/auth/domain/entities/nursery_registration.dart';
@@ -45,6 +46,8 @@ final class FakeAuthRepository implements AuthRepository {
   FakeAuthRepository({
     AppResult<NurseryRegistration>? registerResult,
     AppResult<AuthSession>? loginResult,
+    AppResult<ForgotPasswordResult>? requestPasswordResetResult,
+    AppResult<void>? resetPasswordResult,
     AppResult<GoogleAuthResult>? googleSignInResult,
     AppResult<NurseryRegistration>? googleRegisterResult,
     AppResult<AuthSession>? refreshResult,
@@ -60,6 +63,16 @@ final class FakeAuthRepository implements AuthRepository {
            const AppSuccess<NurseryRegistration>(testNurseryRegistration),
        _loginResult =
            loginResult ?? const AppSuccess<AuthSession>(testAuthSession),
+       _requestPasswordResetResult =
+           requestPasswordResetResult ??
+           const AppSuccess<ForgotPasswordResult>(
+             ForgotPasswordResult(
+               outcome: ForgotPasswordOutcome.resetLinkSent,
+               message: 'If an account exists, a reset link has been sent.',
+             ),
+           ),
+       _resetPasswordResult =
+           resetPasswordResult ?? const AppSuccess<void>(null),
        _googleSignInResult =
            googleSignInResult ??
            const AppSuccess<GoogleAuthResult>(
@@ -87,6 +100,8 @@ final class FakeAuthRepository implements AuthRepository {
 
   final AppResult<NurseryRegistration> _registerResult;
   final AppResult<AuthSession> _loginResult;
+  final AppResult<ForgotPasswordResult> _requestPasswordResetResult;
+  final AppResult<void> _resetPasswordResult;
   final AppResult<GoogleAuthResult> _googleSignInResult;
   final AppResult<NurseryRegistration> _googleRegisterResult;
   final AppResult<AuthSession> _refreshResult;
@@ -98,6 +113,9 @@ final class FakeAuthRepository implements AuthRepository {
   final AppResult<AuthSession> _biometricSignInResult;
   final AppResult<bool> _hasStoredSessionResult;
   String? lastRegistrationContactPhone;
+  String? lastPasswordResetEmail;
+  String? lastResetToken;
+  String? lastResetPassword;
 
   @override
   Future<AppResult<NurseryRegistration>> registerNursery({
@@ -118,6 +136,24 @@ final class FakeAuthRepository implements AuthRepository {
     required String password,
   }) async {
     return _loginResult;
+  }
+
+  @override
+  Future<AppResult<ForgotPasswordResult>> requestPasswordReset({
+    required String email,
+  }) async {
+    lastPasswordResetEmail = email;
+    return _requestPasswordResetResult;
+  }
+
+  @override
+  Future<AppResult<void>> resetPassword({
+    required String token,
+    required String newPassword,
+  }) async {
+    lastResetToken = token;
+    lastResetPassword = newPassword;
+    return _resetPasswordResult;
   }
 
   @override

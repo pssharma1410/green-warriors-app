@@ -30,6 +30,22 @@
           }
         },
         {
+          "client_id": "181002169352-bn5p36d1ug445cl1556k9dk2vcej52c4.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.greenwarriors.landscape",
+            "certificate_hash": "2da41ff110309ae3d58cf9b1c5e8163d6e007d5d"
+          }
+        },
+        {
+          "client_id": "181002169352-mlrbeq6jve4le2qdt7ppv04thjr6ob9g.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.greenwarriors.landscape",
+            "certificate_hash": "2b16e043abb4d8e718ba4258a867db72444bc1d0"
+          }
+        },
+        {
           "client_id": "181002169352-gd6inh701k6kqia5746moslo4u2tdnjr.apps.googleusercontent.com",
           "client_type": 3
         }

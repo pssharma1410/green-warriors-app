@@ -3,6 +3,7 @@ import 'package:green_warrior_app/core/errors/app_failure.dart';
 import 'package:green_warrior_app/core/network/api_client.dart';
 import 'package:green_warrior_app/core/network/network_failure_mapper.dart';
 import 'package:green_warrior_app/core/result/app_result.dart';
+import 'package:green_warrior_app/features/stock_exchange/data/dto/plant_request_suggestion_dto.dart';
 import 'package:green_warrior_app/features/stock_exchange/data/dto/plant_listing_dto.dart';
 import 'package:green_warrior_app/features/stock_exchange/data/dto/nursery_dashboard_dto.dart';
 import 'package:green_warrior_app/features/stock_exchange/domain/entities/paginated_page.dart';
@@ -10,6 +11,7 @@ import 'package:green_warrior_app/features/stock_exchange/domain/entities/plant_
 import 'package:green_warrior_app/features/stock_exchange/domain/entities/nursery_dashboard.dart';
 import 'package:green_warrior_app/features/stock_exchange/data/dto/stock_request_dto.dart';
 import 'package:green_warrior_app/features/stock_exchange/domain/entities/plant_listing.dart';
+import 'package:green_warrior_app/features/stock_exchange/domain/entities/plant_request_suggestion.dart';
 import 'package:green_warrior_app/features/stock_exchange/domain/entities/stock_request.dart';
 import 'package:green_warrior_app/features/stock_exchange/domain/repositories/stock_exchange_repository.dart';
 
@@ -141,6 +143,37 @@ final class DefaultStockExchangeRepository implements StockExchangeRepository {
       );
     } on DioException catch (exception) {
       return AppFailureResult<List<StockRequest>>(_mapFailure(exception));
+    }
+  }
+
+  @override
+  Future<AppResult<List<PlantRequestSuggestion>>> loadStockRequestSuggestions({
+    required String query,
+    PlantCategory? category,
+    int limit = 10,
+  }) async {
+    try {
+      final response = await _apiClient.dio.get<List<Object?>>(
+        '/api/v1/nursery/stock-request-suggestions',
+        queryParameters: <String, Object?>{
+          'q': query.trim(),
+          if (category != null && category != PlantCategory.all)
+            'category': category.apiValue,
+          'limit': limit,
+        },
+      );
+      final data = response.data ?? const <Object?>[];
+      return AppSuccess<List<PlantRequestSuggestion>>(
+        data
+            .whereType<Map<String, Object?>>()
+            .map(PlantRequestSuggestionDto.fromJson)
+            .map((dto) => dto.toDomain())
+            .toList(),
+      );
+    } on DioException catch (exception) {
+      return AppFailureResult<List<PlantRequestSuggestion>>(
+        _mapFailure(exception),
+      );
     }
   }
 
